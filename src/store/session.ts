@@ -64,6 +64,14 @@ export const useSession = create<SessionState>()((set) => ({
         return;
       }
       const { token, user } = JSON.parse(raw) as StoredSession;
+      // Reject sessions persisted before accountType existed — an authed
+      // session with no accountType matches none of the root layout's
+      // Stack.Protected guards and renders a blank screen.
+      if (!token || !user || (user.accountType !== 'host' && user.accountType !== 'attendee')) {
+        await SecureStore.deleteItemAsync(SESSION_KEY);
+        set({ token: null, user: null, status: 'anon' });
+        return;
+      }
       set({ token, user, status: 'authed' });
     } catch {
       set({ token: null, user: null, status: 'anon' });
