@@ -116,7 +116,6 @@ export function Icon({ name, color, size = 24, strokeWidth = 2 }: IconProps) {
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       {elements.map((el, i) => {
         const common = {
-          key: i,
           stroke,
           strokeWidth,
           strokeLinecap: 'round' as const,
@@ -125,13 +124,13 @@ export function Icon({ name, color, size = 24, strokeWidth = 2 }: IconProps) {
         };
         switch (el.type) {
           case 'path':
-            return <Path {...common} d={el.d} />;
+            return <Path key={i} {...common} d={el.d} />;
           case 'circle':
-            return <Circle {...common} cx={el.cx} cy={el.cy} r={el.r} />;
+            return <Circle key={i} {...common} cx={el.cx} cy={el.cy} r={el.r} />;
           case 'rect':
-            return <Rect {...common} x={el.x} y={el.y} width={el.width} height={el.height} rx={el.rx} />;
+            return <Rect key={i} {...common} x={el.x} y={el.y} width={el.width} height={el.height} rx={el.rx} />;
           case 'line':
-            return <Line {...common} x1={el.x1} y1={el.y1} x2={el.x2} y2={el.y2} />;
+            return <Line key={i} {...common} x1={el.x1} y1={el.y1} x2={el.x2} y2={el.y2} />;
         }
       })}
     </Svg>
