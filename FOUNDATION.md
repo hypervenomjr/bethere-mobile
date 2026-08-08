@@ -109,6 +109,20 @@ Horizontal progress track. `ratio` is clamped to `[0,1]`. `tone`: `bar (skin.bar
 ```
 1px `skin.line` rule.
 
+### `Field` (`Field.tsx`)
+```ts
+<Field label="Email" value={value} onChangeText={onChange} onBlur={onBlur} error={errors.email?.message}
+  keyboardType="email-address" autoCapitalize="none" secureTextEntry placeholder="you@example.com" />
+```
+Labeled themed text input for forms — added in S1 (auth screens) since no such primitive existed yet.
+`label` renders as a `label`-variant caption above the input. The `TextInput` itself: `skin.surface`
+background, `radii.md` corners, 1px border (`skin.line` normally, `skin.accent` while focused, `semantic.crit`
+when `error` is set — error wins over focus), `skin.ink` text, `skin.muted` placeholder, 44 min height,
+`fonts.sans.m` at 13.5. When `error` is passed, renders an `InlineError` below the input. Extends
+`TextInputProps` (minus `style`) — all standard `TextInput` props (`secureTextEntry`, `keyboardType`,
+`autoCapitalize`, `placeholder`, etc.) pass through. Forwards `ref` to the underlying `TextInput`.
+Typical usage is inside a `react-hook-form` `Controller` render-prop, as shown above.
+
 ### `Icon` (`Icon.tsx`)
 ```ts
 <Icon name="box" color={skin.accent} size={20} strokeWidth={2} />

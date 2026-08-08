@@ -13,6 +13,8 @@ export type { BarProps, BarTone } from './Bar';
 export { Money } from './Money';
 export type { MoneyProps } from './Money';
 export { Divider } from './Divider';
+export { Field } from './Field';
+export type { FieldProps } from './Field';
 export { Icon } from './Icon';
 export type { IconProps, IconName } from './Icon';
 export * from './states';
