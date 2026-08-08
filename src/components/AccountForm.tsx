@@ -34,6 +34,7 @@ export function AccountForm() {
   const { space } = useTokens();
   const user = useSession((s) => s.user);
   const signOut = useSession((s) => s.signOut);
+  const setUser = useSession((s) => s.setUser);
   const scheme = useColorScheme((s) => s.scheme);
   const toggleScheme = useColorScheme((s) => s.toggle);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -52,9 +53,10 @@ export function AccountForm() {
 
   const updateProfile = useMutation({
     mutationFn: (values: ProfileValues) => api.updateProfile(values),
-    onSuccess: () => {
+    onSuccess: (updated) => {
       setProfileError(null);
       setProfileSaved(true);
+      setUser(updated);
     },
     onError: (err: Error) => {
       setProfileSaved(false);

@@ -20,6 +20,7 @@ export interface SessionState {
   signUp: (email: string, password: string, name: string, accountType: AccountType) => Promise<void>;
   signOut: () => Promise<void>;
   hydrate: () => Promise<void>;
+  setUser: (user: User) => Promise<void>;
 }
 
 async function persist(token: string, user: User) {
@@ -34,7 +35,7 @@ async function persist(token: string, user: User) {
  * status starts 'loading' until hydrate() resolves, then becomes
  * 'authed' | 'anon'. Route guards in app/_layout.tsx key off `status`.
  */
-export const useSession = create<SessionState>()((set) => ({
+export const useSession = create<SessionState>()((set, get) => ({
   token: null,
   user: null,
   status: 'loading',
@@ -54,6 +55,12 @@ export const useSession = create<SessionState>()((set) => ({
   signOut: async () => {
     await SecureStore.deleteItemAsync(SESSION_KEY);
     set({ token: null, user: null, status: 'anon' });
+  },
+
+  setUser: async (user) => {
+    const { token } = get();
+    if (token) await persist(token, user);
+    set({ user });
   },
 
   hydrate: async () => {
