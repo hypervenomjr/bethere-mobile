@@ -79,6 +79,9 @@ export class HttpApiClient implements ApiClient {
   getTicket(attendanceId: string): Promise<Attendance> {
     return this.request(`/tickets/${attendanceId}`);
   }
+  getBookingHistory(): Promise<Attendance[]> {
+    return this.request('/tickets/history');
+  }
 
   myHostedEvents(): Promise<EventSummary[]> {
     return this.request('/host/events');

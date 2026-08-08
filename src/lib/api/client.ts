@@ -55,6 +55,7 @@ export interface ApiClient {
   rsvp(eventId: string, selection: RsvpSelection): Promise<Attendance>;
   myTickets(): Promise<Attendance[]>;
   getTicket(attendanceId: string): Promise<Attendance>;
+  getBookingHistory(): Promise<Attendance[]>;
 
   myHostedEvents(): Promise<EventSummary[]>;
   getPlanningView(eventId: string): Promise<PlanningView>;

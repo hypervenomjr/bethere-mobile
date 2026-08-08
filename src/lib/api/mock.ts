@@ -359,6 +359,13 @@ export class MockApiClient implements ApiClient {
     return this.attendances;
   }
 
+  async getBookingHistory(): Promise<Attendance[]> {
+    await this.latency();
+    this.throwIfForcedError();
+    if (mockControls.forceEmpty) return [];
+    return this.attendances;
+  }
+
   async getTicket(attendanceId: string): Promise<Attendance> {
     await this.latency();
     this.throwIfForcedError();
