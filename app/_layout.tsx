@@ -18,6 +18,7 @@ import {
 } from '@expo-google-fonts/jetbrains-mono';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { useSession } from '@/store/session';
+import { useColorScheme } from '@/store/colorScheme';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -46,10 +47,12 @@ export default function RootLayout() {
   });
 
   const hydrate = useSession((s) => s.hydrate);
+  const hydrateScheme = useColorScheme((s) => s.hydrate);
 
   useEffect(() => {
     hydrate();
-  }, [hydrate]);
+    hydrateScheme();
+  }, [hydrate, hydrateScheme]);
 
   if (!fontsLoaded) {
     return (

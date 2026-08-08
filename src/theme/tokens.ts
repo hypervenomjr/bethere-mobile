@@ -1,9 +1,12 @@
 /**
  * Design tokens — the ONLY place hex colors may be hardcoded.
- * Two skins: 'attendee' (warm ember) and 'host' (data green/blue).
+ * Two skins: 'attendee' (warm ember) and 'host' (data green/blue), each
+ * with a light and dark variant.
  */
 
-export type SkinName = 'attendee' | 'host';
+export type AccountType = 'attendee' | 'host';
+export type SkinName = AccountType;
+export type ColorScheme = 'light' | 'dark';
 
 export interface SkinColors {
   canvas: string;
@@ -32,34 +35,66 @@ export const semantic = {
   bezel: '#0D0B0A',
 } as const;
 
-export const skins: Record<SkinName, Skin> = {
+export const skins: Record<AccountType, Record<ColorScheme, Skin>> = {
   attendee: {
-    name: 'attendee',
-    canvas: '#FFFBF8',
-    surface: '#FFFFFF',
-    surfaceAlt: '#FFF6F1',
-    ink: '#211A16',
-    muted: '#8A7C72',
-    line: '#F0E7DF',
-    accent: '#FB4E28',
-    accentInk: '#FFFFFF',
-    chip: '#FFF0EA',
-    bar: '#FB4E28',
-    barGhost: '#EFE4DB',
+    light: {
+      name: 'attendee',
+      canvas: '#FFFBF8',
+      surface: '#FFFFFF',
+      surfaceAlt: '#FFF6F1',
+      ink: '#211A16',
+      muted: '#8A7C72',
+      line: '#F0E7DF',
+      accent: '#FB4E28',
+      accentInk: '#FFFFFF',
+      chip: '#FFF0EA',
+      bar: '#FB4E28',
+      barGhost: '#EFE4DB',
+    },
+    dark: {
+      name: 'attendee',
+      canvas: '#1A1512',
+      surface: '#241D19',
+      surfaceAlt: '#2C231E',
+      ink: '#F5EFEA',
+      muted: '#A8988C',
+      line: '#3A2F28',
+      accent: '#FF6B45',
+      accentInk: '#1A1512',
+      chip: '#3A2318',
+      bar: '#FF6B45',
+      barGhost: '#4A3B32',
+    },
   },
   host: {
-    name: 'host',
-    canvas: '#F3F5F8',
-    surface: '#FFFFFF',
-    surfaceAlt: '#EEF2F7',
-    ink: '#131A22',
-    muted: '#6B7A88',
-    line: '#E4E9EF',
-    accent: '#0FA968',
-    accentInk: '#FFFFFF',
-    chip: '#EAF6F0',
-    bar: '#2D6CDF',
-    barGhost: '#C7D0DB',
+    light: {
+      name: 'host',
+      canvas: '#F3F5F8',
+      surface: '#FFFFFF',
+      surfaceAlt: '#EEF2F7',
+      ink: '#131A22',
+      muted: '#6B7A88',
+      line: '#E4E9EF',
+      accent: '#0FA968',
+      accentInk: '#FFFFFF',
+      chip: '#EAF6F0',
+      bar: '#2D6CDF',
+      barGhost: '#C7D0DB',
+    },
+    dark: {
+      name: 'host',
+      canvas: '#12161C',
+      surface: '#1B2129',
+      surfaceAlt: '#212933',
+      ink: '#EDF1F5',
+      muted: '#8C99A8',
+      line: '#2E3944',
+      accent: '#1ECB82',
+      accentInk: '#0D1A14',
+      chip: '#16332A',
+      bar: '#4C8CF0',
+      barGhost: '#3A4652',
+    },
   },
 };
 
