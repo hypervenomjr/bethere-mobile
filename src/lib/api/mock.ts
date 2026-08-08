@@ -1,4 +1,13 @@
-import type { ApiClient, AuthResult, DoorScanResult, RsvpSelection, VerifyCheckoutParams } from './client';
+import type {
+  ApiClient,
+  AuthResult,
+  DoorScanResult,
+  RsvpSelection,
+  VerifyCheckoutParams,
+  CreateEventInput,
+  AddTierInput,
+  AddAddonInput,
+} from './client';
 import type {
   AccountType,
   Addon,
@@ -284,6 +293,7 @@ export class MockApiClient implements ApiClient {
   private readonly attendances: Attendance[] = [FIXTURE_TICKET];
   private currentUser: User = { ...FIXTURE_USER };
   private staffingView: StaffingView = buildStaffingView();
+  private readonly myCreatedEventIds: string[] = [];
 
   private async latency() {
     await sleep(mockControls.latencyMs);
@@ -378,7 +388,7 @@ export class MockApiClient implements ApiClient {
     await this.latency();
     this.throwIfForcedError();
     if (mockControls.forceEmpty) return [];
-    return FIXTURE_EVENTS.filter((e) => e.id === EVENT_ROOFTOP_DIWALI_ID);
+    return FIXTURE_EVENTS.filter((e) => e.id === EVENT_ROOFTOP_DIWALI_ID || this.myCreatedEventIds.includes(e.id));
   }
 
   async getPlanningView(_eventId: string): Promise<PlanningView> {
@@ -492,5 +502,75 @@ export class MockApiClient implements ApiClient {
     if (!found) throw new Error(`Mock: no such attendance ${params.attendanceId}`);
     found.status = 'paid';
     return found;
+  }
+
+  async createEvent(input: CreateEventInput): Promise<{ id: string }> {
+    await this.latency();
+    this.throwIfForcedError();
+    const newId = id('e');
+    EVENT_DETAILS[newId] = {
+      id: newId,
+      title: input.title,
+      category: input.category ?? 'party',
+      venue: input.venue,
+      startsAt: input.startsAt,
+      visibility: input.visibility,
+      status: 'draft',
+      description: input.description,
+      tiers: [],
+      addons: [],
+      fixedCosts: 0,
+      budgetPaise: input.budgetPaise ?? 0,
+    };
+    this.myCreatedEventIds.push(newId);
+    return { id: newId };
+  }
+
+  async addTier(eventId: string, input: AddTierInput): Promise<{ id: string }> {
+    await this.latency();
+    this.throwIfForcedError();
+    const event = EVENT_DETAILS[eventId];
+    if (!event) throw new Error(`Mock: no such event ${eventId}`);
+    const newId = id('t');
+    event.tiers.push({ id: newId, name: input.name, pricePaise: input.pricePaise, stock: input.stock, remaining: input.stock, includedAddonIds: [] });
+    return { id: newId };
+  }
+
+  async addAddon(eventId: string, input: AddAddonInput): Promise<{ id: string }> {
+    await this.latency();
+    this.throwIfForcedError();
+    const event = EVENT_DETAILS[eventId];
+    if (!event) throw new Error(`Mock: no such event ${eventId}`);
+    const newId = id('a');
+    event.addons.push({
+      id: newId,
+      name: input.name,
+      type: input.type,
+      pricePaise: input.pricePaise,
+      unitCostPaise: input.unitCostPaise,
+      stock: input.stock,
+      remaining: input.stock,
+    });
+    return { id: newId };
+  }
+
+  async publishEvent(eventId: string): Promise<{ id: string; status: string }> {
+    await this.latency();
+    this.throwIfForcedError();
+    const event = EVENT_DETAILS[eventId];
+    if (!event) throw new Error(`Mock: no such event ${eventId}`);
+    if (event.tiers.length < 1) throw new Error('cannot publish: needs at least one tier');
+    event.status = 'published';
+    FIXTURE_EVENTS.push({
+      id: event.id,
+      title: event.title,
+      category: event.category,
+      venue: event.venue,
+      startsAt: event.startsAt,
+      goingCount: 0,
+      fromPaise: event.tiers.length ? Math.min(...event.tiers.map((t) => t.pricePaise)) : 0,
+      visibility: event.visibility,
+    });
+    return { id: event.id, status: event.status };
   }
 }

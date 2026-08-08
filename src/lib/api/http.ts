@@ -1,5 +1,14 @@
 import * as SecureStore from 'expo-secure-store';
-import type { ApiClient, AuthResult, DoorScanResult, RsvpSelection, VerifyCheckoutParams } from './client';
+import type {
+  ApiClient,
+  AuthResult,
+  DoorScanResult,
+  RsvpSelection,
+  VerifyCheckoutParams,
+  CreateEventInput,
+  AddTierInput,
+  AddAddonInput,
+} from './client';
 import type {
   AccountType,
   Attendance,
@@ -110,5 +119,18 @@ export class HttpApiClient implements ApiClient {
   }
   verifyCheckout(params: VerifyCheckoutParams): Promise<Attendance> {
     return this.request('/payments/verify', { method: 'POST', body: params });
+  }
+
+  createEvent(input: CreateEventInput): Promise<{ id: string }> {
+    return this.request('/events', { method: 'POST', body: input });
+  }
+  addTier(eventId: string, input: AddTierInput): Promise<{ id: string }> {
+    return this.request(`/events/${eventId}/tiers`, { method: 'POST', body: input });
+  }
+  addAddon(eventId: string, input: AddAddonInput): Promise<{ id: string }> {
+    return this.request(`/events/${eventId}/addons`, { method: 'POST', body: input });
+  }
+  publishEvent(eventId: string): Promise<{ id: string; status: string }> {
+    return this.request(`/events/${eventId}/publish`, { method: 'POST' });
   }
 }

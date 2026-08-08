@@ -3,6 +3,7 @@ import type {
   Attendance,
   EventDetail,
   EventSummary,
+  EventVisibility,
   PlanningView,
   StaffingView,
   Payment,
@@ -38,6 +39,30 @@ export interface VerifyCheckoutParams {
   razorpaySignature: string;
 }
 
+export interface CreateEventInput {
+  title: string;
+  description: string;
+  venue: string;
+  startsAt: string; // ISO 8601
+  endsAt: string; // ISO 8601
+  visibility: EventVisibility;
+  category?: string;
+  currency?: string;
+  budgetPaise?: number;
+}
+export interface AddTierInput {
+  name: string;
+  pricePaise: number;
+  stock: number;
+}
+export interface AddAddonInput {
+  name: string;
+  type: string;
+  pricePaise: number;
+  unitCostPaise: number;
+  stock: number;
+}
+
 /**
  * ApiClient — the single surface every screen talks to. Two adapters
  * implement it: MockApiClient (default, in-memory fixtures) and
@@ -67,6 +92,11 @@ export interface ApiClient {
 
   createPaymentOrder(attendanceId: string): Promise<Payment>;
   verifyCheckout(params: VerifyCheckoutParams): Promise<Attendance>;
+
+  createEvent(input: CreateEventInput): Promise<{ id: string }>;
+  addTier(eventId: string, input: AddTierInput): Promise<{ id: string }>;
+  addAddon(eventId: string, input: AddAddonInput): Promise<{ id: string }>;
+  publishEvent(eventId: string): Promise<{ id: string; status: string }>;
 }
 
 // Adapter selection: use the mock unless EXPO_PUBLIC_API_URL is set.
