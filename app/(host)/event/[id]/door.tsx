@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, ScrollView, Pressable, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { useGlobalSearchParams } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import type { DoorScanResult } from '@/lib/api/client';
@@ -12,7 +12,7 @@ import { HostHeader } from '@/components/HostHeader';
 const DEMO_TOKEN = 'tok_priya';
 
 export default function DoorScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useGlobalSearchParams<{ id: string }>();
   const { skin, space, radii, semantic } = useTokens();
   const [log, setLog] = useState<DoorScanResult[]>([]);
 

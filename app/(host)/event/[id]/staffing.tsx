@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, ScrollView, Pressable, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { useGlobalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import type { StaffingRole } from '@/lib/api/types';
@@ -10,7 +10,7 @@ import { AppText, Bar, Pill, Icon, Divider, LoadingView, ErrorView } from '@/com
 import { HostHeader } from '@/components/HostHeader';
 
 export default function StaffingScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useGlobalSearchParams<{ id: string }>();
   const { skin, space, radii } = useTokens();
 
   const eventQ = useQuery({ queryKey: ['event', id], queryFn: () => api.getEvent(id), enabled: !!id });

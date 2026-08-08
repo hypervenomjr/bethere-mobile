@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { useGlobalSearchParams } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import type { PlanningView, PlanningTierRow, PlanningAddonRow } from '@/lib/api/types';
@@ -12,7 +12,7 @@ import { HostHeader } from '@/components/HostHeader';
 const STEP = 1000; // ₹10 per tap
 
 export default function InventoryScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useGlobalSearchParams<{ id: string }>();
   const { skin, space, radii, semantic } = useTokens();
   const qc = useQueryClient();
 
