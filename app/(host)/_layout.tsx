@@ -1,7 +1,6 @@
 import { Tabs } from 'expo-router';
 import { useSkin } from '@/theme/ThemeProvider';
 import { Icon } from '@/components/ui/Icon';
-import { ModeToggle } from '@/components/ModeToggle';
 
 export default function HostLayout() {
   const skin = useSkin();
@@ -9,7 +8,6 @@ export default function HostLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerRight: () => <ModeToggle />,
         headerStyle: { backgroundColor: skin.canvas },
         headerShadowVisible: false,
         headerTitleStyle: { color: skin.ink },
@@ -42,7 +40,10 @@ export default function HostLayout() {
       {/* Per-event management flow (Plan/Inventory/Staffing/Door) has its own
           nested tab bar — see event/[id]/_layout.tsx. Hidden from this
           top-level tab bar, reached by pushing from the Events list. */}
-      <Tabs.Screen name="event/[id]" options={{ href: null, headerShown: false }} />
+      <Tabs.Screen
+        name="event/[id]"
+        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
+      />
     </Tabs>
   );
 }

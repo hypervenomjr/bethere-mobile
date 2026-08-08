@@ -1,7 +1,6 @@
 import { Tabs } from 'expo-router';
 import { useSkin } from '@/theme/ThemeProvider';
 import { Icon } from '@/components/ui/Icon';
-import { ModeToggle } from '@/components/ModeToggle';
 
 /**
  * Per-event host management flow — matches the bottom nav in
@@ -16,7 +15,6 @@ export default function HostEventLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerRight: () => <ModeToggle />,
         headerShown: false,
         headerStyle: { backgroundColor: skin.canvas },
         headerShadowVisible: false,

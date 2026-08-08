@@ -18,7 +18,6 @@ import {
 } from '@expo-google-fonts/jetbrains-mono';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { useSession } from '@/store/session';
-import { useMode } from '@/store/mode';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -74,13 +73,12 @@ export default function RootLayout() {
 /**
  * RootNavigator — gates the three route groups behind Stack.Protected
  * guards (expo-router's declarative auth pattern, SDK 52+). status='anon'
- * can only reach (auth); status='authed' can only reach the group matching
- * the active mode. Flipping ModeToggle (useMode) instantly swaps which
- * group is reachable — no imperative redirect/back-loop required.
+ * can only reach (auth); status='authed' routes permanently by the signed-in
+ * user's accountType, fixed at signup — no client-side switching.
  */
 function RootNavigator() {
   const status = useSession((s) => s.status);
-  const mode = useMode((s) => s.mode);
+  const accountType = useSession((s) => s.user?.accountType);
 
   if (status === 'loading') {
     return (
@@ -95,10 +93,10 @@ function RootNavigator() {
       <Stack.Protected guard={status === 'anon'}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={status === 'authed' && mode === 'attendee'}>
+      <Stack.Protected guard={status === 'authed' && accountType === 'attendee'}>
         <Stack.Screen name="(attendee)" />
       </Stack.Protected>
-      <Stack.Protected guard={status === 'authed' && mode === 'host'}>
+      <Stack.Protected guard={status === 'authed' && accountType === 'host'}>
         <Stack.Screen name="(host)" />
       </Stack.Protected>
     </Stack>

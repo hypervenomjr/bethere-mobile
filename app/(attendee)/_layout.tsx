@@ -1,7 +1,6 @@
 import { Tabs } from 'expo-router';
 import { useSkin } from '@/theme/ThemeProvider';
 import { Icon } from '@/components/ui/Icon';
-import { ModeToggle } from '@/components/ModeToggle';
 
 export default function AttendeeLayout() {
   const skin = useSkin();
@@ -9,7 +8,6 @@ export default function AttendeeLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerRight: () => <ModeToggle />,
         headerStyle: { backgroundColor: skin.canvas },
         headerShadowVisible: false,
         headerTitleStyle: { color: skin.ink },

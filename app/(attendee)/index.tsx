@@ -6,7 +6,6 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import type { EventSummary } from '@/lib/api/types';
 import { useTokens } from '@/theme/ThemeProvider';
-import { ModeToggle } from '@/components/ModeToggle';
 import {
   AppText,
   Card,
@@ -45,7 +44,6 @@ export default function DiscoverScreen() {
           <AppText variant="display">Discover</AppText>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs }}>
-          <ModeToggle />
           <View
             style={{
               width: 34,

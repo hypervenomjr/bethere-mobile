@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useMemo } from 'react';
-import { useMode } from '@/store/mode';
+import { useSession } from '@/store/session';
 import { skins, radii, space, fonts, semantic, type Skin } from './tokens';
 
 export interface Tokens {
@@ -13,22 +13,23 @@ export interface Tokens {
 const TokensContext = createContext<Tokens | null>(null);
 
 /**
- * ThemeProvider — wraps the app; supplies the active skin (derived from
- * useMode().mode) to useSkin()/useTokens(). Must sit inside the app root,
- * above any component that renders UI primitives.
+ * ThemeProvider — wraps the app; supplies the active skin (derived from the
+ * signed-in user's fixed accountType — attendee is used pre-login) to
+ * useSkin()/useTokens(). Must sit inside the app root, above any component
+ * that renders UI primitives.
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const mode = useMode((s) => s.mode);
+  const accountType = useSession((s) => s.user?.accountType ?? 'attendee');
 
   const value = useMemo<Tokens>(
     () => ({
-      skin: skins[mode],
+      skin: skins[accountType],
       radii,
       space,
       fonts,
       semantic,
     }),
-    [mode]
+    [accountType]
   );
 
   return <TokensContext.Provider value={value}>{children}</TokensContext.Provider>;
