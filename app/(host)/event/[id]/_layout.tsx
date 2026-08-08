@@ -17,6 +17,7 @@ export default function HostEventLayout() {
     <Tabs
       screenOptions={{
         headerRight: () => <ModeToggle />,
+        headerShown: false,
         headerStyle: { backgroundColor: skin.canvas },
         headerShadowVisible: false,
         headerTitleStyle: { color: skin.ink },
