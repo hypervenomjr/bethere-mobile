@@ -1,3 +1,4 @@
+import * as SecureStore from 'expo-secure-store';
 import type { ApiClient, AuthResult, DoorScanResult, RsvpSelection, VerifyCheckoutParams } from './client';
 import type {
   Attendance,
@@ -8,59 +9,89 @@ import type {
   Payment,
 } from './types';
 
+const SESSION_KEY = 'bethere.session';
+
 /**
- * HttpApiClient — real backend adapter. NOT wired up yet; every method
- * throws. Selected automatically once EXPO_PUBLIC_API_URL is set (see
- * client.ts). Fill in with fetch() calls against `baseUrl` when the
- * backend exists.
+ * HttpApiClient — talks to the BeThere dev/real backend over JSON. The dev
+ * server (src/server/dev-server.ts in the backend repo) returns exactly these
+ * DTO shapes, so responses need no remapping. The bearer token is read from
+ * expo-secure-store (written by useSession on sign-in).
  */
 export class HttpApiClient implements ApiClient {
   constructor(private readonly baseUrl: string) {}
 
-  private notConfigured(): never {
-    throw new Error(`HttpApiClient not configured yet (baseUrl=${this.baseUrl})`);
+  private async token(): Promise<string | null> {
+    try {
+      const raw = await SecureStore.getItemAsync(SESSION_KEY);
+      return raw ? (JSON.parse(raw).token as string) : null;
+    } catch {
+      return null;
+    }
   }
 
-  signIn(_email: string, _password: string): Promise<AuthResult> {
-    return this.notConfigured();
+  private async request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const tok = await this.token();
+    if (tok) headers.Authorization = `Bearer ${tok}`;
+    let res: Response;
+    try {
+      res = await fetch(`${this.baseUrl}${path}`, {
+        method: init?.method ?? 'GET',
+        headers,
+        body: init?.body != null ? JSON.stringify(init.body) : undefined,
+      });
+    } catch {
+      throw new Error('Network error — is the backend running?');
+    }
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : null;
+    if (!res.ok) throw new Error(data?.error ?? `Request failed (${res.status})`);
+    return data as T;
   }
-  signUp(_email: string, _password: string, _name: string): Promise<AuthResult> {
-    return this.notConfigured();
+
+  signIn(email: string, password: string): Promise<AuthResult> {
+    return this.request('/auth/sign-in', { method: 'POST', body: { email, password } });
   }
+  signUp(email: string, password: string, name: string): Promise<AuthResult> {
+    return this.request('/auth/sign-up', { method: 'POST', body: { email, password, name } });
+  }
+
   listOpenEvents(): Promise<EventSummary[]> {
-    return this.notConfigured();
+    return this.request('/events');
   }
-  getEvent(_id: string): Promise<EventDetail> {
-    return this.notConfigured();
+  getEvent(id: string): Promise<EventDetail> {
+    return this.request(`/events/${id}`);
   }
-  rsvp(_eventId: string, _selection: RsvpSelection): Promise<Attendance> {
-    return this.notConfigured();
+  rsvp(eventId: string, selection: RsvpSelection): Promise<Attendance> {
+    return this.request(`/events/${eventId}/rsvp`, { method: 'POST', body: selection });
   }
   myTickets(): Promise<Attendance[]> {
-    return this.notConfigured();
+    return this.request('/tickets');
   }
-  getTicket(_attendanceId: string): Promise<Attendance> {
-    return this.notConfigured();
+  getTicket(attendanceId: string): Promise<Attendance> {
+    return this.request(`/tickets/${attendanceId}`);
   }
+
   myHostedEvents(): Promise<EventSummary[]> {
-    return this.notConfigured();
+    return this.request('/host/events');
   }
-  getPlanningView(_eventId: string): Promise<PlanningView> {
-    return this.notConfigured();
+  getPlanningView(eventId: string): Promise<PlanningView> {
+    return this.request(`/events/${eventId}/planning`);
   }
-  setAddonUnitCost(_eventId: string, _addonId: string, _unitCostPaise: number): Promise<PlanningView> {
-    return this.notConfigured();
+  setAddonUnitCost(eventId: string, addonId: string, unitCostPaise: number): Promise<PlanningView> {
+    return this.request(`/events/${eventId}/addons/${addonId}/unit-cost`, { method: 'POST', body: { unitCostPaise } });
   }
-  getStaffing(_eventId: string): Promise<StaffingView> {
-    return this.notConfigured();
+  getStaffing(eventId: string): Promise<StaffingView> {
+    return this.request(`/events/${eventId}/staffing`);
   }
-  scanDoor(_eventId: string, _token: string): Promise<DoorScanResult> {
-    return this.notConfigured();
+  scanDoor(eventId: string, token: string): Promise<DoorScanResult> {
+    return this.request(`/events/${eventId}/door/scan`, { method: 'POST', body: { token } });
   }
-  createPaymentOrder(_attendanceId: string): Promise<Payment> {
-    return this.notConfigured();
+
+  createPaymentOrder(attendanceId: string): Promise<Payment> {
+    return this.request('/payments/order', { method: 'POST', body: { attendanceId } });
   }
-  verifyCheckout(_params: VerifyCheckoutParams): Promise<Attendance> {
-    return this.notConfigured();
+  verifyCheckout(params: VerifyCheckoutParams): Promise<Attendance> {
+    return this.request('/payments/verify', { method: 'POST', body: params });
   }
 }
