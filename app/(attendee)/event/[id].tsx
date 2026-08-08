@@ -39,10 +39,12 @@ export default function EventDetailScreen() {
 
   const rsvp = useMutation({
     mutationFn: () => api.rsvp(id, { tierId: cart.tierId!, addonIds: cart.addonIds }),
-    onSuccess: () => {
+    onSuccess: (att) => {
+      const owed = data ? selectTotalPaise(data)(cart) : 0;
       cart.clear();
       qc.invalidateQueries({ queryKey: ['tickets'] });
-      router.replace('/(attendee)/tickets');
+      if (owed > 0) router.replace(`/(attendee)/event/${id}/checkout?att=${att.id}`);
+      else router.replace('/(attendee)/tickets');
     },
     onError: () => setSoldOut(true),
   });
