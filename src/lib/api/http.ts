@@ -92,6 +92,12 @@ export class HttpApiClient implements ApiClient {
   getStaffing(eventId: string): Promise<StaffingView> {
     return this.request(`/events/${eventId}/staffing`);
   }
+  addStaff(eventId: string, email: string, role: string): Promise<StaffingView> {
+    return this.request(`/events/${eventId}/staff`, { method: 'POST', body: { email, role } });
+  }
+  removeStaff(eventId: string, userId: string, role: string): Promise<StaffingView> {
+    return this.request(`/events/${eventId}/staff/remove`, { method: 'POST', body: { userId, role } });
+  }
   scanDoor(eventId: string, token: string): Promise<DoorScanResult> {
     return this.request(`/events/${eventId}/door/scan`, { method: 'POST', body: { token } });
   }

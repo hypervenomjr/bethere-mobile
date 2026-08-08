@@ -1,20 +1,42 @@
-import React from 'react';
-import { View, ScrollView, Pressable, Alert } from 'react-native';
+import React, { useState } from 'react';
+import { View, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGlobalSearchParams } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
-import type { StaffingRole } from '@/lib/api/types';
+import type { StaffingRole, StaffingView, StaffMember } from '@/lib/api/types';
 import { useTokens } from '@/theme/ThemeProvider';
-import { AppText, Bar, Pill, Icon, Divider, LoadingView, ErrorView } from '@/components/ui';
+import { AppText, Bar, Banner, Button, Field, Pill, Icon, Divider, LoadingView, ErrorView } from '@/components/ui';
 import { HostHeader } from '@/components/HostHeader';
 
 export default function StaffingScreen() {
   const { id } = useGlobalSearchParams<{ id: string }>();
   const { skin, space, radii } = useTokens();
+  const qc = useQueryClient();
 
   const eventQ = useQuery({ queryKey: ['event', id], queryFn: () => api.getEvent(id), enabled: !!id });
   const staffQ = useQuery({ queryKey: ['staffing', id], queryFn: () => api.getStaffing(id), enabled: !!id });
+
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState<string | null>(null);
+  const [addError, setAddError] = useState<string | null>(null);
+
+  const addStaff = useMutation({
+    mutationFn: () => api.addStaff(id, email.trim(), role!),
+    onSuccess: (sv: StaffingView) => {
+      qc.setQueryData(['staffing', id], sv);
+      setEmail('');
+      setAddError(null);
+      setShowAddForm(false);
+    },
+    onError: (err: Error) => setAddError(err.message),
+  });
+
+  const removeStaff = useMutation({
+    mutationFn: (member: StaffMember) => api.removeStaff(id, member.userId, member.role),
+    onSuccess: (sv: StaffingView) => qc.setQueryData(['staffing', id], sv),
+  });
 
   if (staffQ.isPending) return <Framed><LoadingView label="Loading staffing…" /></Framed>;
   if (staffQ.isError) return <Framed><ErrorView onRetry={staffQ.refetch} /></Framed>;
@@ -49,25 +71,94 @@ export default function StaffingScreen() {
           ))}
         </View>
 
+        {/* Members */}
+        {s.members.length > 0 && (
+          <>
+            <AppText variant="micro" tone="muted">STAFF</AppText>
+            <View style={{ backgroundColor: skin.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: skin.line, padding: space.lg, gap: space.md }}>
+              {s.members.map((m, i) => (
+                <React.Fragment key={`${m.userId}-${m.role}`}>
+                  {i > 0 && <Divider />}
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <View>
+                      <AppText variant="title" weight="sb">{m.name}</AppText>
+                      <AppText variant="label" tone="muted" style={{ textTransform: 'capitalize' }}>{m.role}</AppText>
+                    </View>
+                    <Pressable onPress={() => removeStaff.mutate(m)} hitSlop={8} disabled={removeStaff.isPending}>
+                      <Icon name="minus" color={skin.muted} size={18} />
+                    </Pressable>
+                  </View>
+                </React.Fragment>
+              ))}
+            </View>
+          </>
+        )}
+
         {/* Add staff */}
-        <Pressable
-          onPress={() => Alert.alert('Add staff', 'Promote any account to a staff role. (Wire to addStaff API.)')}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: space.sm,
-            height: 46,
-            borderRadius: radii.md,
-            backgroundColor: skin.surface,
-            borderWidth: 1.5,
-            borderColor: skin.accent,
-            borderStyle: 'dashed',
-          }}
-        >
-          <Icon name="plus" color={skin.accent} size={18} />
-          <AppText variant="title" weight="b" tone="accent">Add staff</AppText>
-        </Pressable>
+        {showAddForm ? (
+          <View style={{ backgroundColor: skin.surface, borderRadius: radii.xl, borderWidth: 1.5, borderColor: skin.accent, padding: space.lg, gap: space.sm }}>
+            {addError ? <Banner tone="crit" message={addError} /> : null}
+            <Field
+              label="Staff account email"
+              value={email}
+              onChangeText={setEmail}
+              placeholder="server0@staff.app"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <AppText variant="label" tone="muted">Role</AppText>
+            <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
+              {s.roles.map((r) => (
+                <Pressable
+                  key={r.role}
+                  onPress={() => setRole(r.role)}
+                  style={{
+                    paddingHorizontal: space.md,
+                    paddingVertical: space.sm,
+                    borderRadius: radii.pill,
+                    backgroundColor: role === r.role ? skin.accent : skin.chip,
+                  }}
+                >
+                  <AppText variant="label" weight="sb" tone={role === r.role ? 'inverse' : 'ink'} style={{ textTransform: 'capitalize' }}>
+                    {r.role}
+                  </AppText>
+                </Pressable>
+              ))}
+            </View>
+            <Button
+              loading={addStaff.isPending}
+              disabled={!email.trim() || !role}
+              onPress={() => {
+                setAddError(null);
+                addStaff.mutate();
+              }}
+              style={{ marginTop: space.sm }}
+            >
+              Add
+            </Button>
+            <Button variant="ghost" size="sm" onPress={() => setShowAddForm(false)}>Cancel</Button>
+          </View>
+        ) : (
+          <Pressable
+            onPress={() => setShowAddForm(true)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: space.sm,
+              height: 46,
+              borderRadius: radii.md,
+              backgroundColor: skin.surface,
+              borderWidth: 1.5,
+              borderColor: skin.accent,
+              borderStyle: 'dashed',
+            }}
+          >
+            <Icon name="plus" color={skin.accent} size={18} />
+            <AppText variant="title" weight="b" tone="accent">Add staff</AppText>
+          </Pressable>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

@@ -60,6 +60,8 @@ export interface ApiClient {
   getPlanningView(eventId: string): Promise<PlanningView>;
   setAddonUnitCost(eventId: string, addonId: string, unitCostPaise: number): Promise<PlanningView>;
   getStaffing(eventId: string): Promise<StaffingView>;
+  addStaff(eventId: string, email: string, role: string): Promise<StaffingView>;
+  removeStaff(eventId: string, userId: string, role: string): Promise<StaffingView>;
   scanDoor(eventId: string, token: string): Promise<DoorScanResult>;
 
   createPaymentOrder(attendanceId: string): Promise<Payment>;

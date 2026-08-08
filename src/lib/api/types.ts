@@ -116,11 +116,18 @@ export interface StaffingRole {
   shortfall: number;
 }
 
+export interface StaffMember {
+  userId: string;
+  name: string;
+  role: string;
+}
+
 export interface StaffingView {
   committedGuests: number;
   roles: StaffingRole[];
   totalShortfall: number;
   fullyStaffed: boolean;
+  members: StaffMember[];
 }
 
 export type PaymentStatus = 'created' | 'paid' | 'failed';

@@ -249,6 +249,13 @@ function buildStaffingView(): StaffingView {
     ],
     totalShortfall: 1,
     fullyStaffed: false,
+    members: [
+      { userId: 'staff1', name: 'Server One', role: 'Server' },
+      { userId: 'staff2', name: 'Server Two', role: 'Server' },
+      { userId: 'staff3', name: 'Guard One', role: 'Guard' },
+      { userId: 'staff4', name: 'Bartender One', role: 'Bartender' },
+      { userId: 'staff5', name: 'Bartender Two', role: 'Bartender' },
+    ],
   };
 }
 
@@ -276,6 +283,7 @@ export class MockApiClient implements ApiClient {
   private readonly scannedTokens = new Set<string>();
   private readonly attendances: Attendance[] = [FIXTURE_TICKET];
   private currentUser: User = { ...FIXTURE_USER };
+  private staffingView: StaffingView = buildStaffingView();
 
   private async latency() {
     await sleep(mockControls.latencyMs);
@@ -404,7 +412,38 @@ export class MockApiClient implements ApiClient {
   async getStaffing(_eventId: string): Promise<StaffingView> {
     await this.latency();
     this.throwIfForcedError();
-    return buildStaffingView();
+    return this.staffingView;
+  }
+
+  private recomputeStaffing(): void {
+    const roles = this.staffingView.roles.map((r) => {
+      const assigned = this.staffingView.members.filter((m) => m.role === r.role).length;
+      return { ...r, assigned, shortfall: Math.max(0, r.required - assigned) };
+    });
+    const totalShortfall = roles.reduce((s, r) => s + r.shortfall, 0);
+    this.staffingView = { ...this.staffingView, roles, totalShortfall, fullyStaffed: totalShortfall === 0 };
+  }
+
+  async addStaff(_eventId: string, email: string, role: string): Promise<StaffingView> {
+    await this.latency();
+    this.throwIfForcedError();
+    this.staffingView = {
+      ...this.staffingView,
+      members: [...this.staffingView.members, { userId: id('staff'), name: email.split('@')[0]!, role }],
+    };
+    this.recomputeStaffing();
+    return this.staffingView;
+  }
+
+  async removeStaff(_eventId: string, userId: string, role: string): Promise<StaffingView> {
+    await this.latency();
+    this.throwIfForcedError();
+    this.staffingView = {
+      ...this.staffingView,
+      members: this.staffingView.members.filter((m) => !(m.userId === userId && m.role === role)),
+    };
+    this.recomputeStaffing();
+    return this.staffingView;
   }
 
   async scanDoor(_eventId: string, token: string): Promise<DoorScanResult> {
