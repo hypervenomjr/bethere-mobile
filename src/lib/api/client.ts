@@ -1,4 +1,5 @@
 import type {
+  AccountType,
   Attendance,
   EventDetail,
   EventSummary,
@@ -45,7 +46,7 @@ export interface VerifyCheckoutParams {
  */
 export interface ApiClient {
   signIn(email: string, password: string): Promise<AuthResult>;
-  signUp(email: string, password: string, name: string): Promise<AuthResult>;
+  signUp(email: string, password: string, name: string, accountType: AccountType): Promise<AuthResult>;
 
   listOpenEvents(): Promise<EventSummary[]>;
   getEvent(id: string): Promise<EventDetail>;

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import { api } from '@/lib/api/client';
-import type { User } from '@/lib/api/types';
+import type { AccountType, User } from '@/lib/api/types';
 
 const SESSION_KEY = 'bethere.session';
 
@@ -17,7 +17,7 @@ export interface SessionState {
   user: User | null;
   status: SessionStatus;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, name: string) => Promise<void>;
+  signUp: (email: string, password: string, name: string, accountType: AccountType) => Promise<void>;
   signOut: () => Promise<void>;
   hydrate: () => Promise<void>;
 }
@@ -45,8 +45,8 @@ export const useSession = create<SessionState>()((set) => ({
     set({ token, user, status: 'authed' });
   },
 
-  signUp: async (email, password, name) => {
-    const { token, user } = await api.signUp(email, password, name);
+  signUp: async (email, password, name, accountType) => {
+    const { token, user } = await api.signUp(email, password, name, accountType);
     await persist(token, user);
     set({ token, user, status: 'authed' });
   },

@@ -3,10 +3,13 @@
  * (1 rupee = 100 paise). Never use floats for money — render with <Money>.
  */
 
+export type AccountType = 'host' | 'attendee';
+
 export interface User {
   id: string;
   email: string;
   name: string;
+  accountType: AccountType;
 }
 
 export type EventCategory = 'party' | 'turf' | 'movie' | 'private' | string;

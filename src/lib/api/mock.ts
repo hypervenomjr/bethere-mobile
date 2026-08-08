@@ -1,5 +1,6 @@
 import type { ApiClient, AuthResult, DoorScanResult, RsvpSelection, VerifyCheckoutParams } from './client';
 import type {
+  AccountType,
   Addon,
   Attendance,
   EventDetail,
@@ -42,7 +43,7 @@ export const mockControls = {
 // Fixtures (verbatim from the foundation brief)
 // ---------------------------------------------------------------------------
 
-const FIXTURE_USER: User = { id: 'u1', email: 'aarav@bethere.app', name: 'Aarav' };
+const FIXTURE_USER: User = { id: 'u1', email: 'aarav@bethere.app', name: 'Aarav', accountType: 'attendee' };
 
 const EVENT_ROOFTOP_DIWALI_ID = 'e1';
 const EVENT_CRICKET_ID = 'e2';
@@ -291,10 +292,10 @@ export class MockApiClient implements ApiClient {
     return { token: `mock-token-${id('tok')}`, user: { ...FIXTURE_USER, email } };
   }
 
-  async signUp(email: string, _password: string, name: string): Promise<AuthResult> {
+  async signUp(email: string, _password: string, name: string, accountType: AccountType): Promise<AuthResult> {
     await this.latency();
     this.throwIfForcedError();
-    return { token: `mock-token-${id('tok')}`, user: { id: id('u'), email, name } };
+    return { token: `mock-token-${id('tok')}`, user: { id: id('u'), email, name, accountType } };
   }
 
   async listOpenEvents(): Promise<EventSummary[]> {

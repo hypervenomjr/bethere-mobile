@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import type { ApiClient, AuthResult, DoorScanResult, RsvpSelection, VerifyCheckoutParams } from './client';
 import type {
+  AccountType,
   Attendance,
   EventDetail,
   EventSummary,
@@ -52,8 +53,8 @@ export class HttpApiClient implements ApiClient {
   signIn(email: string, password: string): Promise<AuthResult> {
     return this.request('/auth/sign-in', { method: 'POST', body: { email, password } });
   }
-  signUp(email: string, password: string, name: string): Promise<AuthResult> {
-    return this.request('/auth/sign-up', { method: 'POST', body: { email, password, name } });
+  signUp(email: string, password: string, name: string, accountType: AccountType): Promise<AuthResult> {
+    return this.request('/auth/sign-up', { method: 'POST', body: { email, password, name, accountType } });
   }
 
   listOpenEvents(): Promise<EventSummary[]> {
