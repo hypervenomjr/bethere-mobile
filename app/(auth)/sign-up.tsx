@@ -12,6 +12,7 @@ const schema = z.object({
   name: z.string().min(1, 'Enter your name'),
   email: z.string().email('Enter a valid email'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
+  accountType: z.enum(['attendee', 'host']),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -28,13 +29,13 @@ export default function SignUp() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', email: '', password: '' },
+    defaultValues: { name: '', email: '', password: '', accountType: 'attendee' },
   });
 
   const onSubmit = async (values: FormValues) => {
     setSubmitError(null);
     try {
-      await signUp(values.email, values.password, values.name);
+      await signUp(values.email, values.password, values.name, values.accountType);
       // On success the root layout's session gate routes into the app
       // automatically (status flips to 'authed') — no manual navigation.
     } catch {
@@ -62,6 +63,36 @@ export default function SignUp() {
             <Banner tone="crit" message={submitError} />
           </View>
         ) : null}
+
+        <Controller
+          control={control}
+          name="accountType"
+          render={({ field: { onChange, value } }) => (
+            <View style={{ marginBottom: space.lg }}>
+              <AppText variant="label" tone="muted" style={{ marginBottom: space.xs }}>
+                I'm signing up as
+              </AppText>
+              <View style={{ flexDirection: 'row', gap: space.sm }}>
+                <Button
+                  variant={value === 'attendee' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onPress={() => onChange('attendee')}
+                  style={{ flex: 1 }}
+                >
+                  Attendee
+                </Button>
+                <Button
+                  variant={value === 'host' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onPress={() => onChange('host')}
+                  style={{ flex: 1 }}
+                >
+                  Host
+                </Button>
+              </View>
+            </View>
+          )}
+        />
 
         <Controller
           control={control}
