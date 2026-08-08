@@ -20,6 +20,12 @@ import {
 import { categoryIcon, whenLabel } from '@/lib/format';
 
 const FILTERS = ['All', 'Parties', 'Turf', 'Movies'] as const;
+const FILTER_CATEGORY: Record<string, string | null> = {
+  All: null,
+  Parties: 'party',
+  Turf: 'turf',
+  Movies: 'movie',
+};
 
 export default function DiscoverScreen() {
   const { skin, space, radii } = useTokens();
@@ -100,15 +106,20 @@ export default function DiscoverScreen() {
   } else if (data.length === 0) {
     body = <EmptyView icon="search" title="No events yet" message="Pull to refresh to check again." />;
   } else {
+    const cat = FILTER_CATEGORY[active];
+    const shown = cat ? data.filter((e) => e.category === cat) : data;
     body = (
       <FlatList
-        data={data}
+        data={shown}
         keyExtractor={(e) => e.id}
         ListHeaderComponent={header}
         contentContainerStyle={{ padding: space.lg, gap: space.md }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={skin.accent} />
+        }
+        ListEmptyComponent={
+          <EmptyView icon="search" title={`No ${active.toLowerCase()} right now`} message="Try another filter." />
         }
         renderItem={({ item }) => <EventCard event={item} onPress={() => router.push(`/(attendee)/event/${item.id}`)} />}
       />

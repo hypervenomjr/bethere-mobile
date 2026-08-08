@@ -153,6 +153,60 @@ const EVENT_DETAILS: Record<string, EventDetail> = {
     fixedCosts: 1100000, // ₹11,000 (venue/DJ etc.) — plannedCost(38,000) - addon unit costs at planned volume
     budgetPaise: 4500000, // ₹45,000
   },
+  [EVENT_CRICKET_ID]: {
+    id: EVENT_CRICKET_ID,
+    title: 'Sunday Box Cricket',
+    category: 'turf',
+    venue: 'TurfXI, Powai',
+    startsAt: '2026-08-09T06:00:00+05:30',
+    visibility: 'public',
+    status: 'published',
+    description: 'Early-morning box cricket — 12 spots, split the turf cost.',
+    tiers: [
+      { id: 'e2t1', name: 'Player spot', pricePaise: 25000, stock: 12, remaining: 3, includedAddonIds: [] },
+    ],
+    addons: [
+      { id: 'e2a1', name: 'Bat & ball kit', type: 'merch', pricePaise: 10000, unitCostPaise: 6000, stock: 6, remaining: 4 },
+    ],
+    fixedCosts: 240000, // ₹2,400 turf slot
+    budgetPaise: 300000,
+  },
+  [EVENT_DUNE_ID]: {
+    id: EVENT_DUNE_ID,
+    title: 'Dune: Part Two — IMAX',
+    category: 'movie',
+    venue: 'PVR Icon',
+    startsAt: '2026-08-15T21:00:00+05:30',
+    visibility: 'public',
+    status: 'published',
+    description: 'Group booking for the 9 PM IMAX show.',
+    tiers: [
+      { id: 'e3t1', name: 'IMAX seat', pricePaise: 70000, stock: 20, remaining: 15, includedAddonIds: [] },
+    ],
+    addons: [
+      { id: 'e3a1', name: 'Popcorn combo', type: 'food', pricePaise: 45000, unitCostPaise: 28000, stock: 20, remaining: 16 },
+    ],
+    fixedCosts: 0,
+    budgetPaise: 0,
+  },
+  [EVENT_POTLUCK_ID]: {
+    id: EVENT_POTLUCK_ID,
+    title: 'Potluck & Poker',
+    category: 'private',
+    venue: 'Aarav’s place',
+    startsAt: '2026-08-14T20:00:00+05:30',
+    visibility: 'code_only',
+    status: 'published',
+    description: 'Invite-only. Bring a dish, buy in for poker.',
+    tiers: [
+      { id: 'e4t1', name: 'Entry', pricePaise: 0, stock: 16, remaining: 8, includedAddonIds: [] },
+    ],
+    addons: [
+      { id: 'e4a1', name: 'Poker buy-in', type: 'service', pricePaise: 50000, unitCostPaise: 0, stock: 16, remaining: 10 },
+    ],
+    fixedCosts: 0,
+    budgetPaise: 0,
+  },
 };
 
 // PlanningView for Aarav's Rooftop Diwali (verbatim from brief).

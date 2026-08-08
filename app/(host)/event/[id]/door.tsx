@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, ScrollView, Pressable } from 'react-native';
+import { View, ScrollView, Pressable, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
@@ -55,6 +55,7 @@ export default function DoorScreen() {
 
         {/* Manual fallback */}
         <Pressable
+          onPress={() => Alert.alert('Manual check-in', 'Look the guest up by name and admit them when a phone’s battery is dead. (Wire to manualCheckIn API.)')}
           style={{
             flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm,
             height: 46, borderRadius: radii.md, backgroundColor: skin.surface, borderWidth: 1.5, borderColor: skin.line,

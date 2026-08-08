@@ -101,7 +101,7 @@ export default function EventDetailScreen() {
 
         {soldOut && (
           <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm }}>
-            <Banner tone="crit" message="That option just sold out — pick another tier or add-on." />
+            <Banner tone="crit" message="Couldn’t complete your RSVP — an option may have just sold out. Try again." />
           </View>
         )}
         <View style={{ height: space.lg }} />
