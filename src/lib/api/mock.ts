@@ -1,0 +1,379 @@
+import type { ApiClient, AuthResult, DoorScanResult, RsvpSelection, VerifyCheckoutParams } from './client';
+import type {
+  Addon,
+  Attendance,
+  EventDetail,
+  EventSummary,
+  PlanningAddonRow,
+  PlanningTierRow,
+  PlanningView,
+  Payment,
+  StaffingView,
+  Tier,
+  User,
+} from './types';
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function id(prefix: string) {
+  return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+// ---------------------------------------------------------------------------
+// Mock controls — flip these from a debug menu to demo Loading/Empty/Error
+// states without a server. Not exported through ApiClient; import directly:
+//   import { mockControls } from '@/lib/api/mock';
+//   mockControls.forceError = true;
+// ---------------------------------------------------------------------------
+export const mockControls = {
+  forceError: false,
+  forceEmpty: false,
+  latencyMs: 400,
+  reset() {
+    this.forceError = false;
+    this.forceEmpty = false;
+    this.latencyMs = 400;
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Fixtures (verbatim from the foundation brief)
+// ---------------------------------------------------------------------------
+
+const FIXTURE_USER: User = { id: 'u1', email: 'aarav@bethere.app', name: 'Aarav' };
+
+const EVENT_ROOFTOP_DIWALI_ID = 'e1';
+const EVENT_CRICKET_ID = 'e2';
+const EVENT_DUNE_ID = 'e3';
+const EVENT_POTLUCK_ID = 'e4';
+
+const TIER_STANDING_ID = 't_standing';
+const TIER_SEATED_ID = 't_seated';
+const ADDON_BUFFET_ID = 'a_buffet';
+const ADDON_BAR_ID = 'a_bar';
+
+const FIXTURE_EVENTS: EventSummary[] = [
+  {
+    id: EVENT_ROOFTOP_DIWALI_ID,
+    title: "Aarav's Rooftop Diwali",
+    category: 'party',
+    venue: 'Bandra rooftop',
+    startsAt: '2026-08-08T19:30:00+05:30',
+    goingCount: 48,
+    fromPaise: 50000,
+    visibility: 'public',
+  },
+  {
+    id: EVENT_CRICKET_ID,
+    title: 'Sunday Box Cricket',
+    category: 'turf',
+    venue: 'TurfXI Powai',
+    startsAt: '2026-08-09T06:00:00+05:30',
+    goingCount: 9,
+    fromPaise: 25000,
+    visibility: 'public',
+    spots: { taken: 9, total: 12 },
+  },
+  {
+    id: EVENT_DUNE_ID,
+    title: 'Dune: Part Two IMAX',
+    category: 'movie',
+    venue: 'PVR Icon',
+    startsAt: '2026-08-08T21:00:00+05:30',
+    goingCount: 5,
+    fromPaise: 70000,
+    visibility: 'public',
+  },
+  {
+    id: EVENT_POTLUCK_ID,
+    title: 'Potluck & Poker',
+    category: 'private',
+    venue: "Someone's place",
+    startsAt: '2026-08-14T20:00:00+05:30',
+    goingCount: 0,
+    fromPaise: 0,
+    visibility: 'code_only',
+  },
+];
+
+const TIERS_ROOFTOP_DIWALI: Tier[] = [
+  {
+    id: TIER_STANDING_ID,
+    name: 'Standing',
+    pricePaise: 0,
+    stock: 40,
+    remaining: 12,
+    includedAddonIds: [],
+  },
+  {
+    id: TIER_SEATED_ID,
+    name: 'Seated',
+    pricePaise: 50000,
+    stock: 80,
+    remaining: 32,
+    includedAddonIds: [],
+  },
+];
+
+const ADDONS_ROOFTOP_DIWALI: Addon[] = [
+  {
+    id: ADDON_BUFFET_ID,
+    name: 'Diwali Buffet',
+    type: 'food',
+    pricePaise: 20000,
+    unitCostPaise: 15000,
+    stock: 100,
+    remaining: 38,
+  },
+  {
+    id: ADDON_BAR_ID,
+    name: 'Open Bar',
+    type: 'drink',
+    pricePaise: 15000,
+    unitCostPaise: 9000,
+    stock: 100,
+    remaining: 60,
+  },
+];
+
+const EVENT_DETAILS: Record<string, EventDetail> = {
+  [EVENT_ROOFTOP_DIWALI_ID]: {
+    id: EVENT_ROOFTOP_DIWALI_ID,
+    title: "Aarav's Rooftop Diwali",
+    category: 'party',
+    venue: 'Bandra rooftop',
+    startsAt: '2026-08-08T19:30:00+05:30',
+    visibility: 'public',
+    status: 'published',
+    description: 'Rooftop Diwali party — deck seating, dance floor standing, buffet + open bar add-ons.',
+    tiers: TIERS_ROOFTOP_DIWALI,
+    addons: ADDONS_ROOFTOP_DIWALI,
+    fixedCosts: 1100000, // ₹11,000 (venue/DJ etc.) — plannedCost(38,000) - addon unit costs at planned volume
+    budgetPaise: 4500000, // ₹45,000
+  },
+};
+
+// PlanningView for Aarav's Rooftop Diwali (verbatim from brief).
+function buildPlanningView(): PlanningView {
+  const tiers: PlanningTierRow[] = TIERS_ROOFTOP_DIWALI.map((t) => ({
+    ...t,
+    claimed: t.stock - t.remaining,
+  }));
+  const addons: PlanningAddonRow[] = [
+    { ...ADDONS_ROOFTOP_DIWALI[0], claimed: 62, claimants: 62 },
+    { ...ADDONS_ROOFTOP_DIWALI[1], claimed: 40, claimants: 40 },
+  ];
+
+  return {
+    estimate: {
+      plannedRevenue: 7500000, // ₹75,000
+      committedRevenue: 4240000, // ₹42,400
+      projectedRevenue: 7500000, // ₹75,000
+      plannedCost: 3800000, // ₹38,000
+      committedCost: 2690000, // ₹26,900
+      projectedCost: 3800000, // ₹38,000
+      coverage: 3700000, // +₹37,000
+    },
+    budgetPaise: 4500000, // ₹45,000
+    budgetRemaining: 700000, // ₹7,000
+    withinBudget: true,
+    tiers,
+    addons,
+  };
+}
+
+function buildStaffingView(): StaffingView {
+  return {
+    committedGuests: 48,
+    roles: [
+      { role: 'Server', oneStaffPerGuests: 20, required: 3, assigned: 2, shortfall: 1 },
+      { role: 'Guard', oneStaffPerGuests: 50, required: 1, assigned: 1, shortfall: 0 },
+      { role: 'Bartender', oneStaffPerGuests: 40, required: 2, assigned: 2, shortfall: 0 },
+    ],
+    totalShortfall: 1,
+    fullyStaffed: false,
+  };
+}
+
+const FIXTURE_TICKET: Attendance = {
+  id: 'att1',
+  eventId: EVENT_ROOFTOP_DIWALI_ID,
+  status: 'paid',
+  selection: { tierId: TIER_SEATED_ID, addonIds: [ADDON_BUFFET_ID] },
+  tokenSecret: 'demo-rotating-token-att1',
+  checkedInAt: null,
+};
+
+// ---------------------------------------------------------------------------
+// MockApiClient
+// ---------------------------------------------------------------------------
+
+/**
+ * MockApiClient — in-memory ApiClient with realistic latency, backed by the
+ * fixtures above. This is the default adapter (see client.ts) so every
+ * screen renders with no server. Use `mockControls` to force error/empty
+ * states while building/demoing a screen.
+ */
+export class MockApiClient implements ApiClient {
+  private planningView: PlanningView = buildPlanningView();
+  private readonly scannedTokens = new Set<string>();
+  private readonly attendances: Attendance[] = [FIXTURE_TICKET];
+
+  private async latency() {
+    await sleep(mockControls.latencyMs);
+  }
+
+  private throwIfForcedError() {
+    if (mockControls.forceError) {
+      throw new Error('Mock: forced error (mockControls.forceError = true)');
+    }
+  }
+
+  async signIn(email: string, _password: string): Promise<AuthResult> {
+    await this.latency();
+    this.throwIfForcedError();
+    return { token: `mock-token-${id('tok')}`, user: { ...FIXTURE_USER, email } };
+  }
+
+  async signUp(email: string, _password: string, name: string): Promise<AuthResult> {
+    await this.latency();
+    this.throwIfForcedError();
+    return { token: `mock-token-${id('tok')}`, user: { id: id('u'), email, name } };
+  }
+
+  async listOpenEvents(): Promise<EventSummary[]> {
+    await this.latency();
+    this.throwIfForcedError();
+    if (mockControls.forceEmpty) return [];
+    return FIXTURE_EVENTS;
+  }
+
+  async getEvent(eventId: string): Promise<EventDetail> {
+    await this.latency();
+    this.throwIfForcedError();
+    const detail = EVENT_DETAILS[eventId];
+    if (!detail) throw new Error(`Mock: no such event ${eventId}`);
+    return detail;
+  }
+
+  async rsvp(eventId: string, selection: RsvpSelection): Promise<Attendance> {
+    await this.latency();
+    this.throwIfForcedError();
+    const attendance: Attendance = {
+      id: id('att'),
+      eventId,
+      status: 'reserved',
+      selection,
+      tokenSecret: `demo-rotating-token-${id('tok')}`,
+      checkedInAt: null,
+    };
+    this.attendances.push(attendance);
+    return attendance;
+  }
+
+  async myTickets(): Promise<Attendance[]> {
+    await this.latency();
+    this.throwIfForcedError();
+    if (mockControls.forceEmpty) return [];
+    return this.attendances;
+  }
+
+  async getTicket(attendanceId: string): Promise<Attendance> {
+    await this.latency();
+    this.throwIfForcedError();
+    const found = this.attendances.find((a) => a.id === attendanceId);
+    if (!found) throw new Error(`Mock: no such attendance ${attendanceId}`);
+    return found;
+  }
+
+  async myHostedEvents(): Promise<EventSummary[]> {
+    await this.latency();
+    this.throwIfForcedError();
+    if (mockControls.forceEmpty) return [];
+    return FIXTURE_EVENTS.filter((e) => e.id === EVENT_ROOFTOP_DIWALI_ID);
+  }
+
+  async getPlanningView(_eventId: string): Promise<PlanningView> {
+    await this.latency();
+    this.throwIfForcedError();
+    return this.planningView;
+  }
+
+  async setAddonUnitCost(_eventId: string, addonId: string, unitCostPaise: number): Promise<PlanningView> {
+    await this.latency();
+    this.throwIfForcedError();
+    const addons = this.planningView.addons.map((a) =>
+      a.id === addonId ? { ...a, unitCostPaise } : a
+    );
+    const deltaPerUnit = addons.find((a) => a.id === addonId)!.unitCostPaise -
+      this.planningView.addons.find((a) => a.id === addonId)!.unitCostPaise;
+    const claimed = addons.find((a) => a.id === addonId)!.claimed;
+    const committedDelta = deltaPerUnit * claimed;
+    const stockRemaining = addons.find((a) => a.id === addonId)!.remaining;
+    const projectedDelta = deltaPerUnit * (claimed + stockRemaining);
+
+    this.planningView = {
+      ...this.planningView,
+      addons,
+      estimate: {
+        ...this.planningView.estimate,
+        committedCost: this.planningView.estimate.committedCost + committedDelta,
+        projectedCost: this.planningView.estimate.projectedCost + projectedDelta,
+        coverage: this.planningView.estimate.coverage - projectedDelta,
+      },
+      budgetRemaining: this.planningView.budgetRemaining - projectedDelta,
+      withinBudget:
+        this.planningView.budgetPaise >= this.planningView.estimate.projectedCost + projectedDelta,
+    };
+    return this.planningView;
+  }
+
+  async getStaffing(_eventId: string): Promise<StaffingView> {
+    await this.latency();
+    this.throwIfForcedError();
+    return buildStaffingView();
+  }
+
+  async scanDoor(_eventId: string, token: string): Promise<DoorScanResult> {
+    await this.latency();
+    this.throwIfForcedError();
+    const scannedAt = new Date().toISOString();
+    if (this.scannedTokens.has(token)) {
+      return {
+        status: 'duplicate',
+        guestName: 'Rahul Nair',
+        scannedAt,
+      };
+    }
+    this.scannedTokens.add(token);
+    return {
+      status: 'admitted',
+      guestName: 'Priya Sharma',
+      selectionLabel: 'Seated + Diwali Buffet',
+      scannedAt,
+      attendance: { ...FIXTURE_TICKET, status: 'checked_in', checkedInAt: scannedAt },
+    };
+  }
+
+  async createPaymentOrder(attendanceId: string): Promise<Payment> {
+    await this.latency();
+    this.throwIfForcedError();
+    return {
+      id: id('pay'),
+      status: 'created',
+      razorpayOrderId: `order_mock_${attendanceId}`,
+      amountPaise: 70000,
+    };
+  }
+
+  async verifyCheckout(params: VerifyCheckoutParams): Promise<Attendance> {
+    await this.latency();
+    this.throwIfForcedError();
+    const found = this.attendances.find((a) => a.id === params.attendanceId);
+    if (!found) throw new Error(`Mock: no such attendance ${params.attendanceId}`);
+    found.status = 'paid';
+    return found;
+  }
+}
