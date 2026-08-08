@@ -8,6 +8,7 @@ import type {
   PlanningView,
   StaffingView,
   Payment,
+  User,
 } from './types';
 
 const SESSION_KEY = 'bethere.session';
@@ -55,6 +56,12 @@ export class HttpApiClient implements ApiClient {
   }
   signUp(email: string, password: string, name: string, accountType: AccountType): Promise<AuthResult> {
     return this.request('/auth/sign-up', { method: 'POST', body: { email, password, name, accountType } });
+  }
+  updateProfile(patch: { name?: string; email?: string }): Promise<User> {
+    return this.request('/me', { method: 'PATCH', body: patch });
+  }
+  changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    return this.request('/me/password', { method: 'POST', body: { currentPassword, newPassword } });
   }
 
   listOpenEvents(): Promise<EventSummary[]> {

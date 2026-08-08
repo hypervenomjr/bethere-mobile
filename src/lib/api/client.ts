@@ -47,6 +47,8 @@ export interface VerifyCheckoutParams {
 export interface ApiClient {
   signIn(email: string, password: string): Promise<AuthResult>;
   signUp(email: string, password: string, name: string, accountType: AccountType): Promise<AuthResult>;
+  updateProfile(patch: { name?: string; email?: string }): Promise<User>;
+  changePassword(currentPassword: string, newPassword: string): Promise<void>;
 
   listOpenEvents(): Promise<EventSummary[]>;
   getEvent(id: string): Promise<EventDetail>;

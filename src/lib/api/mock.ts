@@ -275,6 +275,7 @@ export class MockApiClient implements ApiClient {
   private planningView: PlanningView = buildPlanningView();
   private readonly scannedTokens = new Set<string>();
   private readonly attendances: Attendance[] = [FIXTURE_TICKET];
+  private currentUser: User = { ...FIXTURE_USER };
 
   private async latency() {
     await sleep(mockControls.latencyMs);
@@ -289,13 +290,28 @@ export class MockApiClient implements ApiClient {
   async signIn(email: string, _password: string): Promise<AuthResult> {
     await this.latency();
     this.throwIfForcedError();
-    return { token: `mock-token-${id('tok')}`, user: { ...FIXTURE_USER, email } };
+    this.currentUser = { ...FIXTURE_USER, email };
+    return { token: `mock-token-${id('tok')}`, user: this.currentUser };
   }
 
   async signUp(email: string, _password: string, name: string, accountType: AccountType): Promise<AuthResult> {
     await this.latency();
     this.throwIfForcedError();
-    return { token: `mock-token-${id('tok')}`, user: { id: id('u'), email, name, accountType } };
+    this.currentUser = { id: id('u'), email, name, accountType };
+    return { token: `mock-token-${id('tok')}`, user: this.currentUser };
+  }
+
+  async updateProfile(patch: { name?: string; email?: string }): Promise<User> {
+    await this.latency();
+    this.throwIfForcedError();
+    if (patch.name !== undefined) this.currentUser = { ...this.currentUser, name: patch.name };
+    if (patch.email !== undefined) this.currentUser = { ...this.currentUser, email: patch.email };
+    return this.currentUser;
+  }
+
+  async changePassword(_currentPassword: string, _newPassword: string): Promise<void> {
+    await this.latency();
+    this.throwIfForcedError();
   }
 
   async listOpenEvents(): Promise<EventSummary[]> {
