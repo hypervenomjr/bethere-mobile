@@ -1,5 +1,173 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
+import React, { useState } from 'react';
+import { View, FlatList, Pressable, RefreshControl } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api/client';
+import type { EventSummary } from '@/lib/api/types';
+import { useTokens } from '@/theme/ThemeProvider';
+import { ModeToggle } from '@/components/ModeToggle';
+import {
+  AppText,
+  Card,
+  Icon,
+  Money,
+  Pill,
+  LoadingView,
+  ErrorView,
+  EmptyView,
+} from '@/components/ui';
+import { categoryIcon, whenLabel } from '@/lib/format';
 
-export default function Discover() {
-  return <PlaceholderScreen title="Discover" subtitle="(attendee)/index" />;
+const FILTERS = ['All', 'Parties', 'Turf', 'Movies'] as const;
+
+export default function DiscoverScreen() {
+  const { skin, space, radii } = useTokens();
+  const router = useRouter();
+  const [active, setActive] = useState<string>('All');
+
+  const { data, isPending, isError, refetch, isRefetching } = useQuery({
+    queryKey: ['events'],
+    queryFn: () => api.listOpenEvents(),
+  });
+
+  const header = (
+    <View style={{ gap: space.md, paddingBottom: space.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <View>
+          <AppText variant="label" tone="muted">Tonight in Mumbai</AppText>
+          <AppText variant="display">Discover</AppText>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs }}>
+          <ModeToggle />
+          <View
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: radii.pill,
+              backgroundColor: skin.chip,
+              borderWidth: 1.5,
+              borderColor: skin.accent,
+            }}
+          />
+        </View>
+      </View>
+
+      {/* Search */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+          backgroundColor: skin.surfaceAlt,
+          borderRadius: radii.md,
+          paddingHorizontal: space.md,
+          height: 46,
+        }}
+      >
+        <Icon name="search" color={skin.muted} size={18} />
+        <AppText variant="body" tone="muted">Search parties, turf, movies…</AppText>
+      </View>
+
+      {/* Filter chips */}
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        {FILTERS.map((f) => {
+          const on = f === active;
+          return (
+            <Pressable
+              key={f}
+              onPress={() => setActive(f)}
+              style={{
+                backgroundColor: on ? skin.accent : skin.chip,
+                borderRadius: radii.pill,
+                paddingHorizontal: space.md,
+                paddingVertical: space.sm,
+              }}
+            >
+              <AppText variant="label" weight="sb" tone={on ? 'inverse' : 'ink'}>{f}</AppText>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+
+  let body: React.ReactNode;
+  if (isPending) {
+    body = <LoadingView label="Loading events…" />;
+  } else if (isError) {
+    body = <ErrorView onRetry={refetch} />;
+  } else if (data.length === 0) {
+    body = <EmptyView icon="search" title="No events yet" message="Pull to refresh to check again." />;
+  } else {
+    body = (
+      <FlatList
+        data={data}
+        keyExtractor={(e) => e.id}
+        ListHeaderComponent={header}
+        contentContainerStyle={{ padding: space.lg, gap: space.md }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={skin.accent} />
+        }
+        renderItem={({ item }) => <EventCard event={item} onPress={() => router.push(`/(attendee)/event/${item.id}`)} />}
+      />
+    );
+  }
+
+  // When loading/empty/error, still show the header above the state view.
+  if (isPending || isError || (data && data.length === 0)) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top']}>
+        <View style={{ padding: space.lg, flex: 1 }}>
+          {header}
+          <View style={{ flex: 1 }}>{body}</View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top']}>
+      {body}
+    </SafeAreaView>
+  );
+}
+
+function EventCard({ event, onPress }: { event: EventSummary; onPress: () => void }) {
+  const { skin, space, radii } = useTokens();
+
+  let stat: { label: string; tone: 'accent' | 'neutral' };
+  if (event.visibility === 'code_only') stat = { label: 'CODE ONLY', tone: 'neutral' };
+  else if (event.spots) stat = { label: `${event.spots.taken}/${event.spots.total} SPOTS`, tone: 'accent' };
+  else stat = { label: `${event.goingCount} GOING`, tone: 'accent' };
+
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+      <Card row>
+        <View
+          style={{
+            width: 58,
+            height: 58,
+            borderRadius: radii.md,
+            backgroundColor: skin.chip,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name={categoryIcon(event.category)} color={skin.accent} size={26} />
+        </View>
+        <View style={{ flex: 1, marginLeft: space.md, gap: 3 }}>
+          <AppText variant="title" numberOfLines={1}>{event.title}</AppText>
+          <AppText variant="label" tone="muted">{whenLabel(event.startsAt)} · {event.venue}</AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 2 }}>
+            <Pill tone={stat.tone}>{stat.label}</Pill>
+            {event.fromPaise > 0 && (
+              <AppText variant="label" weight="b" mono>from <Money paise={event.fromPaise} /></AppText>
+            )}
+          </View>
+        </View>
+      </Card>
+    </Pressable>
+  );
 }

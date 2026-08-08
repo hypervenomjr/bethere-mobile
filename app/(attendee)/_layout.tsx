@@ -22,6 +22,7 @@ export default function AttendeeLayout() {
         name="index"
         options={{
           title: 'Discover',
+          headerShown: false,
           tabBarIcon: ({ color, size }) => <Icon name="search" color={color} size={size} />,
         }}
       />
@@ -29,6 +30,7 @@ export default function AttendeeLayout() {
         name="tickets/index"
         options={{
           title: 'Tickets',
+          headerShown: false,
           tabBarIcon: ({ color, size }) => <Icon name="ticket" color={color} size={size} />,
         }}
       />
