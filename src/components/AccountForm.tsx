@@ -8,43 +8,44 @@ import { api } from '@/lib/api/client';
 import { useSession } from '@/store/session';
 import { useColorScheme } from '@/store/colorScheme';
 import { useTokens } from '@/theme/ThemeProvider';
-import { AppText, Banner, Button, Field, Pill, Divider } from '@/components/ui';
+import { AppText, Banner, Button, Card, Field, Pill } from '@/components/ui';
 
 const profileSchema = z.object({
-  name: z.string().min(1, 'Enter your name'),
+  name: z.string().trim().min(1, 'Enter your name'),
   email: z.string().email('Enter a valid email'),
+  phone: z.string().min(7, 'Enter a valid phone number'),
 });
 type ProfileValues = z.infer<typeof profileSchema>;
 
 const passwordSchema = z
   .object({
     currentPassword: z.string().min(1, 'Enter your current password'),
-    newPassword: z.string().min(6, 'Password must be at least 6 characters'),
+    newPassword: z.string().min(6, 'Use at least 6 characters'),
     confirmPassword: z.string(),
   })
-  .refine((v) => v.newPassword === v.confirmPassword, {
+  .refine((values) => values.newPassword === values.confirmPassword, {
     message: "New passwords don't match",
     path: ['confirmPassword'],
   });
 type PasswordValues = z.infer<typeof passwordSchema>;
 
-/** AccountForm — account-type badge, editable name/email, password change,
- * dark-mode toggle, sign out. Used by both attendee and host Profile screens. */
+/** Shared profile content for host and attendee accounts. */
 export function AccountForm() {
-  const { space } = useTokens();
-  const user = useSession((s) => s.user);
-  const signOut = useSession((s) => s.signOut);
-  const setUser = useSession((s) => s.setUser);
-  const scheme = useColorScheme((s) => s.scheme);
-  const toggleScheme = useColorScheme((s) => s.toggle);
+  const { skin, radii, space } = useTokens();
+  const user = useSession((state) => state.user);
+  const signOut = useSession((state) => state.signOut);
+  const setUser = useSession((state) => state.setUser);
+  const scheme = useColorScheme((state) => state.scheme);
+  const toggleScheme = useColorScheme((state) => state.toggle);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileSaved, setProfileSaved] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSaved, setPasswordSaved] = useState(false);
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
 
   const profileForm = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
-    defaultValues: { name: user?.name ?? '', email: user?.email ?? '' },
+    defaultValues: { name: user?.name ?? '', email: user?.email ?? '', phone: user?.phone ?? '' },
   });
   const passwordForm = useForm<PasswordValues>({
     resolver: zodResolver(passwordSchema),
@@ -53,14 +54,14 @@ export function AccountForm() {
 
   const updateProfile = useMutation({
     mutationFn: (values: ProfileValues) => api.updateProfile(values),
-    onSuccess: (updated) => {
+    onSuccess: async (updated) => {
       setProfileError(null);
       setProfileSaved(true);
-      setUser(updated);
+      await setUser(updated);
     },
-    onError: (err: Error) => {
+    onError: (error: Error) => {
       setProfileSaved(false);
-      setProfileError(err.message);
+      setProfileError(error.message);
     },
   });
 
@@ -69,29 +70,56 @@ export function AccountForm() {
     onSuccess: () => {
       setPasswordError(null);
       setPasswordSaved(true);
+      setShowPasswordForm(false);
       passwordForm.reset();
     },
-    onError: (err: Error) => {
+    onError: (error: Error) => {
       setPasswordSaved(false);
-      setPasswordError(err.message);
+      setPasswordError(error.message);
     },
   });
 
   if (!user) return null;
 
-  return (
-    <View style={{ gap: space.lg }}>
-      <Pill tone="accent">{user.accountType === 'host' ? 'HOST' : 'ATTENDEE'}</Pill>
+  const accountLabel = user.accountType === 'host' ? 'Host account' : 'Attendee account';
+  const firstLetter = user.name.trim().charAt(0).toUpperCase() || '?';
 
-      <View>
-        <AppText variant="title" weight="sb" style={{ marginBottom: space.md }}>Account</AppText>
+  return (
+    <View style={{ gap: space.md }}>
+      <Card style={{ gap: space.md }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <View
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: radii.pill,
+              backgroundColor: skin.chip,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <AppText variant="h1" weight="xb" tone="accent">{firstLetter}</AppText>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="h2" weight="b" numberOfLines={1}>{user.name}</AppText>
+            <AppText variant="body" tone="muted" numberOfLines={1}>{user.email}</AppText>
+          </View>
+        </View>
+        <Pill tone="accent">{accountLabel.toUpperCase()}</Pill>
+      </Card>
+
+      <Card style={{ gap: space.sm }}>
+        <View style={{ gap: 2 }}>
+          <AppText variant="title" weight="sb">Your details</AppText>
+          <AppText variant="body" tone="muted">Keep your name and email up to date.</AppText>
+        </View>
         {profileError ? <Banner tone="crit" message={profileError} /> : null}
-        {profileSaved ? <Banner tone="good" message="Saved." /> : null}
+        {profileSaved ? <Banner tone="good" message="Your details are saved." /> : null}
         <Controller
           control={profileForm.control}
           name="name"
           render={({ field: { onChange, onBlur, value } }) => (
-            <Field label="Name" value={value} onChangeText={onChange} onBlur={onBlur} error={profileForm.formState.errors.name?.message} />
+            <Field label="Name" value={value} onChangeText={onChange} onBlur={onBlur} error={profileForm.formState.errors.name?.message} placeholder="Your name" />
           )}
         />
         <Controller
@@ -99,77 +127,97 @@ export function AccountForm() {
           name="email"
           render={({ field: { onChange, onBlur, value } }) => (
             <Field
-              label="Email"
+              label="Email address"
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
               error={profileForm.formState.errors.email?.message}
+              placeholder="you@example.com"
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
             />
           )}
         />
-        <Button
-          loading={updateProfile.isPending}
-          onPress={profileForm.handleSubmit((values) => {
-            setProfileSaved(false);
-            updateProfile.mutate(values);
-          })}
-        >
-          Save changes
+        <Controller control={profileForm.control} name="phone" render={({ field: { onChange, onBlur, value } }) => (
+          <Field label="Phone number" value={value} onChangeText={onChange} onBlur={onBlur} error={profileForm.formState.errors.phone?.message} placeholder="e.g. +91 98765 43210" keyboardType="phone-pad" />
+        )} />
+        <Button fullWidth loading={updateProfile.isPending} onPress={profileForm.handleSubmit((values) => {
+          setProfileSaved(false);
+          updateProfile.mutate(values);
+        })}>
+          Save details
         </Button>
-      </View>
+      </Card>
 
-      <Divider />
-
-      <View>
-        <AppText variant="title" weight="sb" style={{ marginBottom: space.md }}>Change password</AppText>
-        {passwordError ? <Banner tone="crit" message={passwordError} /> : null}
-        {passwordSaved ? <Banner tone="good" message="Password changed." /> : null}
-        <Controller
-          control={passwordForm.control}
-          name="currentPassword"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <Field label="Current password" value={value} onChangeText={onChange} onBlur={onBlur} secureTextEntry error={passwordForm.formState.errors.currentPassword?.message} />
-          )}
-        />
-        <Controller
-          control={passwordForm.control}
-          name="newPassword"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <Field label="New password" value={value} onChangeText={onChange} onBlur={onBlur} secureTextEntry error={passwordForm.formState.errors.newPassword?.message} />
-          )}
-        />
-        <Controller
-          control={passwordForm.control}
-          name="confirmPassword"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <Field label="Confirm new password" value={value} onChangeText={onChange} onBlur={onBlur} secureTextEntry error={passwordForm.formState.errors.confirmPassword?.message} />
-          )}
-        />
-        <Button
-          variant="secondary"
-          loading={changePassword.isPending}
-          onPress={passwordForm.handleSubmit((values) => {
+      <Card style={{ gap: space.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="title" weight="sb">Password</AppText>
+            <AppText variant="body" tone="muted">Use a new password whenever you need to.</AppText>
+          </View>
+          <Button variant="secondary" size="sm" onPress={() => {
+            setPasswordError(null);
             setPasswordSaved(false);
-            changePassword.mutate(values);
-          })}
-        >
-          Change password
-        </Button>
-      </View>
+            setShowPasswordForm((shown) => !shown);
+          }}>
+            {showPasswordForm ? 'Close' : 'Change'}
+          </Button>
+        </View>
+        {passwordSaved ? <Banner tone="good" message="Your password was changed." /> : null}
+        {showPasswordForm ? (
+          <View style={{ gap: space.xs }}>
+            {passwordError ? <Banner tone="crit" message={passwordError} /> : null}
+            <Controller
+              control={passwordForm.control}
+              name="currentPassword"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Field label="Current password" value={value} onChangeText={onChange} onBlur={onBlur} secureTextEntry error={passwordForm.formState.errors.currentPassword?.message} />
+              )}
+            />
+            <Controller
+              control={passwordForm.control}
+              name="newPassword"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Field label="New password" value={value} onChangeText={onChange} onBlur={onBlur} secureTextEntry error={passwordForm.formState.errors.newPassword?.message} />
+              )}
+            />
+            <Controller
+              control={passwordForm.control}
+              name="confirmPassword"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Field label="Confirm new password" value={value} onChangeText={onChange} onBlur={onBlur} secureTextEntry error={passwordForm.formState.errors.confirmPassword?.message} />
+              )}
+            />
+            <Button fullWidth loading={changePassword.isPending} onPress={passwordForm.handleSubmit((values) => {
+              setPasswordSaved(false);
+              changePassword.mutate(values);
+            })}>
+              Update password
+            </Button>
+          </View>
+        ) : null}
+      </Card>
 
-      <Divider />
+      <Card style={{ gap: space.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="title" weight="sb">Display</AppText>
+            <AppText variant="body" tone="muted">Using {scheme === 'dark' ? 'dark' : 'light'} mode.</AppText>
+          </View>
+          <Button variant="secondary" size="sm" onPress={() => void toggleScheme()}>
+            Use {scheme === 'dark' ? 'light' : 'dark'}
+          </Button>
+        </View>
+      </Card>
 
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <AppText variant="body">Dark mode</AppText>
-        <Button variant="secondary" size="sm" onPress={() => toggleScheme()}>
-          {scheme === 'dark' ? 'On' : 'Off'}
-        </Button>
-      </View>
-
-      <Button variant="secondary" onPress={() => signOut()}>Sign out</Button>
+      <Card style={{ gap: space.sm }}>
+        <View style={{ gap: 2 }}>
+          <AppText variant="title" weight="sb">Sign out</AppText>
+          <AppText variant="body" tone="muted">This removes your account from this device. You can sign back in anytime.</AppText>
+        </View>
+        <Button variant="secondary" fullWidth onPress={() => void signOut()}>Sign out</Button>
+      </Card>
     </View>
   );
 }

@@ -13,6 +13,7 @@ import type {
   AccountType,
   Attendance,
   EventDetail,
+  EventGuest,
   EventSummary,
   PlanningView,
   StaffingView,
@@ -63,10 +64,10 @@ export class HttpApiClient implements ApiClient {
   signIn(email: string, password: string): Promise<AuthResult> {
     return this.request('/auth/sign-in', { method: 'POST', body: { email, password } });
   }
-  signUp(email: string, password: string, name: string, accountType: AccountType): Promise<AuthResult> {
-    return this.request('/auth/sign-up', { method: 'POST', body: { email, password, name, accountType } });
+  signUp(email: string, password: string, name: string, phone: string, accountType: AccountType): Promise<AuthResult> {
+    return this.request('/auth/sign-up', { method: 'POST', body: { email, password, name, phone, accountType } });
   }
-  updateProfile(patch: { name?: string; email?: string }): Promise<User> {
+  updateProfile(patch: { name?: string; email?: string; phone?: string }): Promise<User> {
     return this.request('/me', { method: 'PATCH', body: patch });
   }
   changePassword(currentPassword: string, newPassword: string): Promise<void> {
@@ -111,8 +112,10 @@ export class HttpApiClient implements ApiClient {
     return this.request(`/events/${eventId}/staff/remove`, { method: 'POST', body: { userId, role } });
   }
   scanDoor(eventId: string, token: string): Promise<DoorScanResult> {
-    return this.request(`/events/${eventId}/door/scan`, { method: 'POST', body: { token } });
+    return this.request(`/events/${eventId}/door/scan`, { method: 'POST', body: { payload: token } });
   }
+  getGuests(eventId: string): Promise<EventGuest[]> { return this.request(`/events/${eventId}/guests`); }
+  getDoorToken(attendanceId: string): Promise<{ payload: string; expiresAt: string }> { return this.request(`/tickets/${attendanceId}/door-token`); }
 
   createPaymentOrder(attendanceId: string): Promise<Payment> {
     return this.request('/payments/order', { method: 'POST', body: { attendanceId } });

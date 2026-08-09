@@ -4,13 +4,14 @@ import { useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AppText, Banner, Button, Field, Screen } from '@/components/ui';
+import { AppText, Banner, Button, Card, Field, Screen } from '@/components/ui';
 import { useTokens } from '@/theme/ThemeProvider';
 import { useSession } from '@/store/session';
 
 const schema = z.object({
   name: z.string().min(1, 'Enter your name'),
   email: z.string().email('Enter a valid email'),
+  phone: z.string().min(7, 'Enter a valid phone number'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   accountType: z.enum(['attendee', 'host']),
 });
@@ -29,13 +30,13 @@ export default function SignUp() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', email: '', password: '', accountType: 'attendee' },
+    defaultValues: { name: '', email: '', phone: '', password: '', accountType: 'attendee' },
   });
 
   const onSubmit = async (values: FormValues) => {
     setSubmitError(null);
     try {
-      await signUp(values.email, values.password, values.name, values.accountType);
+      await signUp(values.email, values.password, values.name, values.phone, values.accountType);
       // On success the root layout's session gate routes into the app
       // automatically (status flips to 'authed') — no manual navigation.
     } catch {
@@ -49,13 +50,10 @@ export default function SignUp() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
       >
-        <View style={{ marginTop: space.xxl, marginBottom: space.xxl }}>
-          <AppText variant="display" tone="accent">
-            BeThere
-          </AppText>
-          <AppText variant="body" tone="muted" style={{ marginTop: space.xs }}>
-            An RSVP app for guests. Planning software for hosts.
-          </AppText>
+        <View style={{ marginTop: space.xxl, marginBottom: space.xl, gap: space.xs }}>
+          <AppText variant="micro" tone="accent">BETHERE</AppText>
+          <AppText variant="display">Start making plans</AppText>
+          <AppText variant="body" tone="muted">Choose how you want to use BeThere. This stays with your account.</AppText>
         </View>
 
         {submitError ? (
@@ -64,13 +62,14 @@ export default function SignUp() {
           </View>
         ) : null}
 
+        <Card style={{ gap: space.xs }}>
         <Controller
           control={control}
           name="accountType"
           render={({ field: { onChange, value } }) => (
             <View style={{ marginBottom: space.lg }}>
               <AppText variant="label" tone="muted" style={{ marginBottom: space.xs }}>
-                I'm signing up as
+                I want to use BeThere as
               </AppText>
               <View style={{ flexDirection: 'row', gap: space.sm }}>
                 <Button
@@ -128,6 +127,10 @@ export default function SignUp() {
           )}
         />
 
+        <Controller control={control} name="phone" render={({ field: { onChange, onBlur, value } }) => (
+          <Field label="Phone number" value={value} onChangeText={onChange} onBlur={onBlur} error={errors.phone?.message} placeholder="e.g. +91 98765 43210" keyboardType="phone-pad" />
+        )} />
+
         <Controller
           control={control}
           name="password"
@@ -144,14 +147,8 @@ export default function SignUp() {
           )}
         />
 
-        <Button
-          fullWidth
-          loading={isSubmitting}
-          onPress={handleSubmit(onSubmit)}
-          style={{ marginTop: space.sm }}
-        >
-          Create account
-        </Button>
+        <Button fullWidth loading={isSubmitting} onPress={handleSubmit(onSubmit)}>Create account</Button>
+        </Card>
 
         <View
           style={{

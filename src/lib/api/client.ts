@@ -2,6 +2,7 @@ import type {
   AccountType,
   Attendance,
   EventDetail,
+  EventGuest,
   EventSummary,
   EventVisibility,
   PlanningView,
@@ -71,8 +72,8 @@ export interface AddAddonInput {
  */
 export interface ApiClient {
   signIn(email: string, password: string): Promise<AuthResult>;
-  signUp(email: string, password: string, name: string, accountType: AccountType): Promise<AuthResult>;
-  updateProfile(patch: { name?: string; email?: string }): Promise<User>;
+  signUp(email: string, password: string, name: string, phone: string, accountType: AccountType): Promise<AuthResult>;
+  updateProfile(patch: { name?: string; email?: string; phone?: string }): Promise<User>;
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
 
   listOpenEvents(): Promise<EventSummary[]>;
@@ -89,6 +90,8 @@ export interface ApiClient {
   addStaff(eventId: string, email: string, role: string): Promise<StaffingView>;
   removeStaff(eventId: string, userId: string, role: string): Promise<StaffingView>;
   scanDoor(eventId: string, token: string): Promise<DoorScanResult>;
+  getGuests(eventId: string): Promise<EventGuest[]>;
+  getDoorToken(attendanceId: string): Promise<{ payload: string; expiresAt: string }>;
 
   createPaymentOrder(attendanceId: string): Promise<Payment>;
   verifyCheckout(params: VerifyCheckoutParams): Promise<Attendance>;

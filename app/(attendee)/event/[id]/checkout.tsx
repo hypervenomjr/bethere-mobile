@@ -50,25 +50,28 @@ export default function CheckoutScreen() {
       <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md }} showsVerticalScrollIndicator={false}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Pressable onPress={() => router.back()} hitSlop={10}><Icon name="chevronLeft" size={20} /></Pressable>
-          <AppText variant="h2">Checkout</AppText>
+          <AppText variant="h2">Review your booking</AppText>
         </View>
 
         <View style={{ backgroundColor: skin.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: skin.line, padding: space.lg, gap: space.md }}>
-          <AppText variant="title" weight="b">{event.title}</AppText>
+          <View style={{ gap: 2 }}>
+            <AppText variant="micro" tone="accent">YOU'RE JOINING</AppText>
+            <AppText variant="title" weight="b">{event.title}</AppText>
+          </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <AppText variant="body" tone="muted">{selectionLabel(event, ticket.selection)}</AppText>
             <Money paise={total} variant="body" weight="b" />
           </View>
           <Divider />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <AppText variant="title" weight="b">Total</AppText>
+            <AppText variant="title" weight="b">Amount to pay</AppText>
             <Money paise={total} variant="h1" weight="b" />
           </View>
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Icon name="check" color={semantic.good} size={16} strokeWidth={2.6} />
-          <AppText variant="label" tone="muted">Secure payment via Razorpay · UPI, cards, netbanking</AppText>
+          <AppText variant="label" tone="muted">Pay securely with UPI, cards, or netbanking.</AppText>
         </View>
 
         {failed && <Banner tone="crit" message="Payment couldn’t be completed. No money was charged — try again." />}

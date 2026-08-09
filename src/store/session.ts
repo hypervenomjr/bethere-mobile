@@ -17,7 +17,7 @@ export interface SessionState {
   user: User | null;
   status: SessionStatus;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, name: string, accountType: AccountType) => Promise<void>;
+  signUp: (email: string, password: string, name: string, phone: string, accountType: AccountType) => Promise<void>;
   signOut: () => Promise<void>;
   hydrate: () => Promise<void>;
   setUser: (user: User) => Promise<void>;
@@ -46,8 +46,8 @@ export const useSession = create<SessionState>()((set, get) => ({
     set({ token, user, status: 'authed' });
   },
 
-  signUp: async (email, password, name, accountType) => {
-    const { token, user } = await api.signUp(email, password, name, accountType);
+  signUp: async (email, password, name, phone, accountType) => {
+    const { token, user } = await api.signUp(email, password, name, phone, accountType);
     await persist(token, user);
     set({ token, user, status: 'authed' });
   },

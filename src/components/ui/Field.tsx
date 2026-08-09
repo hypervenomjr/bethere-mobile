@@ -32,13 +32,14 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field(
       <TextInput
         ref={ref}
         style={{
-          minHeight: 44,
+          minHeight: rest.multiline ? 112 : 44,
           borderRadius: radii.md,
           borderWidth: 1,
           borderColor: error ? semantic.crit : focused ? skin.accent : skin.line,
           backgroundColor: skin.surface,
           color: skin.ink,
           paddingHorizontal: space.md,
+          paddingVertical: rest.multiline ? space.md : undefined,
           fontFamily: fonts.sans.m,
           fontSize: 13.5,
         }}

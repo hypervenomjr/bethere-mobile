@@ -7,6 +7,7 @@ import { api } from '@/lib/api/client';
 import type { Attendance, EventDetail } from '@/lib/api/types';
 import { useTokens } from '@/theme/ThemeProvider';
 import { AppText, Card, Pill, LoadingView, ErrorView, EmptyView } from '@/components/ui';
+import { whenLabel } from '@/lib/format';
 
 export function selectionLabel(event: EventDetail | undefined, sel: { tierId: string; addonIds: string[] }): string {
   if (!event) return '';
@@ -29,7 +30,11 @@ export default function TicketsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top']}>
       <View style={{ padding: space.lg, flex: 1, gap: space.md }}>
-        <AppText variant="display">Your tickets</AppText>
+        <View style={{ gap: space.xs }}>
+          <AppText variant="micro" tone="accent">YOUR PLANS</AppText>
+          <AppText variant="display">Tickets</AppText>
+          <AppText variant="body" tone="muted">Everything you need to get in is here.</AppText>
+        </View>
         {isPending ? (
           <LoadingView label="Loading tickets…" />
         ) : isError ? (
@@ -38,8 +43,8 @@ export default function TicketsScreen() {
           <EmptyView
             icon="ticket"
             title="No tickets yet"
-            message="RSVP to an event and it’ll show up here."
-            actionLabel="Discover events"
+            message="Join an event and your entry pass will show up here."
+            actionLabel="Find an event"
             onAction={() => router.push('/(attendee)')}
           />
         ) : (
@@ -73,12 +78,10 @@ function TicketRow({ ticket, onPress }: { ticket: Attendance; onPress: () => voi
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md }}>
           <View style={{ flex: 1, gap: 3 }}>
             <AppText variant="title" weight="sb" numberOfLines={1}>{event?.title ?? 'Ticket'}</AppText>
-            <AppText variant="label" tone="muted" numberOfLines={1}>
-              {selectionLabel(event, ticket.selection)}
-            </AppText>
+            <AppText variant="label" tone="muted" numberOfLines={1}>{event ? `${whenLabel(event.startsAt)} · ${selectionLabel(event, ticket.selection)}` : ''}</AppText>
           </View>
           <Pill tone={checkedIn ? 'accent' : paid ? 'good' : 'neutral'}>
-            {checkedIn ? 'CHECKED IN' : paid ? 'PAID' : 'GOING'}
+            {checkedIn ? 'INSIDE' : paid ? 'PAID' : 'RESERVED'}
           </Pill>
         </View>
       </Card>

@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AppText, Banner, Button, Field, Screen } from '@/components/ui';
+import { AppText, Banner, Button, Card, Field, Screen } from '@/components/ui';
 import { useTokens } from '@/theme/ThemeProvider';
 import { useSession } from '@/store/session';
 
@@ -47,13 +47,10 @@ export default function SignIn() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
       >
-        <View style={{ marginTop: space.xxl, marginBottom: space.xxl }}>
-          <AppText variant="display" tone="accent">
-            BeThere
-          </AppText>
-          <AppText variant="body" tone="muted" style={{ marginTop: space.xs }}>
-            An RSVP app for guests. Planning software for hosts.
-          </AppText>
+        <View style={{ marginTop: space.xxl, marginBottom: space.xl, gap: space.xs }}>
+          <AppText variant="micro" tone="accent">BETHERE</AppText>
+          <AppText variant="display">Welcome back</AppText>
+          <AppText variant="body" tone="muted">Pick up where your plans left off.</AppText>
         </View>
 
         {submitError ? (
@@ -62,48 +59,23 @@ export default function SignIn() {
           </View>
         ) : null}
 
-        <Controller
-          control={control}
-          name="email"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <Field
-              label="Email"
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={errors.email?.message}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              placeholder="you@example.com"
-            />
-          )}
-        />
-
-        <Controller
-          control={control}
-          name="password"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <Field
-              label="Password"
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={errors.password?.message}
-              secureTextEntry
-              placeholder="••••••••"
-            />
-          )}
-        />
-
-        <Button
-          fullWidth
-          loading={isSubmitting}
-          onPress={handleSubmit(onSubmit)}
-          style={{ marginTop: space.sm }}
-        >
-          Sign in
-        </Button>
+        <Card style={{ gap: space.xs }}>
+          <Controller
+            control={control}
+            name="email"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <Field label="Email address" value={value} onChangeText={onChange} onBlur={onBlur} error={errors.email?.message} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} placeholder="you@example.com" />
+            )}
+          />
+          <Controller
+            control={control}
+            name="password"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <Field label="Password" value={value} onChangeText={onChange} onBlur={onBlur} error={errors.password?.message} secureTextEntry placeholder="Your password" />
+            )}
+          />
+          <Button fullWidth loading={isSubmitting} onPress={handleSubmit(onSubmit)}>Sign in</Button>
+        </Card>
 
         <View
           style={{

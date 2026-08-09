@@ -30,7 +30,8 @@
       "expo-secure-store",
       "expo-font",
       "expo-image",
-      "expo-camera"
+      "expo-camera",
+      "@react-native-community/datetimepicker"
     ]
   }
 }

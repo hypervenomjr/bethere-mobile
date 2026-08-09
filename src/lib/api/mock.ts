@@ -52,7 +52,7 @@ export const mockControls = {
 // Fixtures (verbatim from the foundation brief)
 // ---------------------------------------------------------------------------
 
-const FIXTURE_USER: User = { id: 'u1', email: 'aarav@bethere.app', name: 'Aarav', accountType: 'attendee' };
+const FIXTURE_USER: User = { id: 'u1', email: 'aarav@bethere.app', name: 'Aarav', phone: '+919000000001', accountType: 'attendee' };
 
 const EVENT_ROOFTOP_DIWALI_ID = 'e1';
 const EVENT_CRICKET_ID = 'e2';
@@ -312,18 +312,19 @@ export class MockApiClient implements ApiClient {
     return { token: `mock-token-${id('tok')}`, user: this.currentUser };
   }
 
-  async signUp(email: string, _password: string, name: string, accountType: AccountType): Promise<AuthResult> {
+  async signUp(email: string, _password: string, name: string, phone: string, accountType: AccountType): Promise<AuthResult> {
     await this.latency();
     this.throwIfForcedError();
-    this.currentUser = { id: id('u'), email, name, accountType };
+    this.currentUser = { id: id('u'), email, name, phone, accountType };
     return { token: `mock-token-${id('tok')}`, user: this.currentUser };
   }
 
-  async updateProfile(patch: { name?: string; email?: string }): Promise<User> {
+  async updateProfile(patch: { name?: string; email?: string; phone?: string }): Promise<User> {
     await this.latency();
     this.throwIfForcedError();
     if (patch.name !== undefined) this.currentUser = { ...this.currentUser, name: patch.name };
     if (patch.email !== undefined) this.currentUser = { ...this.currentUser, email: patch.email };
+    if (patch.phone !== undefined) this.currentUser = { ...this.currentUser, phone: patch.phone };
     return this.currentUser;
   }
 
@@ -484,6 +485,16 @@ export class MockApiClient implements ApiClient {
     };
   }
 
+  async getGuests(_eventId: string) {
+    await this.latency();
+    return [{ attendanceId: 'att1', userId: 'u1', name: this.currentUser.name, email: this.currentUser.email, phone: this.currentUser.phone, status: 'going' as const, checkedInAt: null, selectionLabel: 'Seated + Diwali Buffet' }];
+  }
+
+  async getDoorToken(attendanceId: string): Promise<{ payload: string; expiresAt: string }> {
+    await this.latency();
+    return { payload: `mock.${attendanceId}.${Math.floor(Date.now() / 30_000)}`, expiresAt: new Date(Date.now() + 30_000).toISOString() };
+  }
+
   async createPaymentOrder(attendanceId: string): Promise<Payment> {
     await this.latency();
     this.throwIfForcedError();
@@ -573,4 +584,5 @@ export class MockApiClient implements ApiClient {
     });
     return { id: event.id, status: event.status };
   }
+
 }

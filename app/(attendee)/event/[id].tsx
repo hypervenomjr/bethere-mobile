@@ -58,7 +58,6 @@ export default function EventDetailScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top', 'bottom']}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Hero banner */}
         <View style={{ backgroundColor: skin.chip, padding: space.lg, minHeight: 130, justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Pressable
@@ -77,22 +76,21 @@ export default function EventDetailScreen() {
           </View>
         </View>
 
-        {/* Title */}
         <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg, gap: space.xs }}>
+          <AppText variant="micro" tone="accent">YOUR NEXT PLAN</AppText>
           <AppText variant="h1" weight="xb">{data.title}</AppText>
           <AppText variant="label" tone="muted">{whenLabel(data.startsAt)} · {data.venue}</AppText>
+          {data.description ? <AppText variant="body" tone="muted">{data.description}</AppText> : null}
         </View>
 
-        {/* Tiers */}
-        <Section title="PICK YOUR TIER">
+        <Section title="HOW DO YOU WANT TO JOIN?" subtitle="Pick one option to save your spot.">
           {data.tiers.map((t) => (
             <TierRow key={t.id} tier={t} selected={cart.tierId === t.id} onPress={() => cart.setTier(t.id)} />
           ))}
         </Section>
 
-        {/* Add-ons */}
         {data.addons.length > 0 && (
-          <Section title="ADD-ONS">
+          <Section title="MAKE IT YOURS" subtitle="Extras are optional.">
             {data.addons.map((a) => (
               <AddonRow key={a.id} addon={a} checked={cart.addonIds.includes(a.id)} onPress={() => cart.toggleAddon(a.id)} />
             ))}
@@ -107,7 +105,6 @@ export default function EventDetailScreen() {
         <View style={{ height: space.lg }} />
       </ScrollView>
 
-      {/* Cart bar */}
       <View
         style={{
           flexDirection: 'row',
@@ -122,7 +119,7 @@ export default function EventDetailScreen() {
         }}
       >
         <View>
-          <AppText variant="micro" tone="muted">TOTAL</AppText>
+          <AppText variant="micro" tone="muted">YOUR TOTAL</AppText>
           <Money paise={total} variant="h1" weight="b" />
         </View>
         <Button
@@ -147,11 +144,12 @@ function Framed({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   const { space } = useTokens();
   return (
     <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg, gap: space.sm }}>
       <AppText variant="micro" tone="muted">{title}</AppText>
+      {subtitle ? <AppText variant="body" tone="muted">{subtitle}</AppText> : null}
       {children}
     </View>
   );
@@ -186,7 +184,7 @@ function TierRow({ tier, selected, onPress }: { tier: Tier; selected: boolean; o
       />
       <View style={{ flex: 1 }}>
         <AppText variant="title" weight="sb">{tier.name}</AppText>
-        <AppText variant="label" tone="muted">{tier.remaining} left</AppText>
+        <AppText variant="label" tone="muted">{tier.remaining} spots left</AppText>
       </View>
       {free ? (
         <AppText variant="title" weight="b" mono tone="good">FREE</AppText>
@@ -229,7 +227,7 @@ function AddonRow({ addon, checked, onPress }: { addon: Addon; checked: boolean;
       </View>
       <View style={{ flex: 1 }}>
         <AppText variant="title" weight="sb">{addon.name}</AppText>
-        <AppText variant="label" tone="muted">{addon.remaining} left</AppText>
+        <AppText variant="label" tone="muted">{addon.remaining} available</AppText>
       </View>
       <Money paise={addon.pricePaise} variant="title" weight="b" />
     </Pressable>

@@ -9,6 +9,7 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  phone: string;
   accountType: AccountType;
 }
 
@@ -78,6 +79,17 @@ export interface Attendance {
   selection: AttendanceSelection;
   tokenSecret: string;
   checkedInAt: string | null;
+}
+
+export interface EventGuest {
+  attendanceId: string;
+  userId: string;
+  name: string;
+  email: string;
+  phone: string;
+  status: 'going' | 'waitlisted' | 'cancelled';
+  checkedInAt: string | null;
+  selectionLabel: string;
 }
 
 export interface EstimateBreakdown {

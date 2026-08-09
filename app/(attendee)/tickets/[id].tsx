@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -38,6 +38,14 @@ export default function TicketDetailScreen() {
   const event = eventQ.data;
   const total = event ? selectTotalPaise(event)(ticket.selection) : 0;
   const checkedIn = ticket.status === 'checked_in';
+  const [doorToken, setDoorToken] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => { try { const token = await api.getDoorToken(id); if (active) setDoorToken(token.payload); } catch {} };
+    void refresh();
+    const interval = setInterval(() => void refresh(), 30_000);
+    return () => { active = false; clearInterval(interval); };
+  }, [id]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top', 'bottom']}>
@@ -45,7 +53,7 @@ export default function TicketDetailScreen() {
         {/* Header */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Pressable onPress={() => router.back()} hitSlop={10}><Icon name="chevronLeft" size={20} /></Pressable>
-          <AppText variant="h2">Your ticket</AppText>
+          <AppText variant="h2">Your entry pass</AppText>
         </View>
 
         {/* Ticket card */}
@@ -60,7 +68,8 @@ export default function TicketDetailScreen() {
             gap: space.md,
           }}
         >
-          <AppText variant="title" weight="b" style={{ textAlign: 'center' }}>{event?.title ?? 'Ticket'}</AppText>
+          <AppText variant="micro" tone="accent">SHOW THIS AT THE DOOR</AppText>
+          <AppText variant="title" weight="b" style={{ textAlign: 'center' }}>{event?.title ?? 'Your event'}</AppText>
           <View
             style={{
               padding: space.md,
@@ -69,11 +78,11 @@ export default function TicketDetailScreen() {
               borderColor: skin.line,
             }}
           >
-            <QRBadge size={172} />
+            {doorToken ? <QRBadge size={172} value={doorToken} /> : <LoadingView label="Preparing your pass..." />}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: semantic.good }} />
-            <AppText variant="micro" tone="muted">Refreshes every 30s · Live</AppText>
+            <AppText variant="micro" tone="muted">This code refreshes automatically</AppText>
           </View>
 
           <Divider />
@@ -81,7 +90,7 @@ export default function TicketDetailScreen() {
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
             <View style={{ flex: 1 }}>
               <AppText variant="body" weight="sb" numberOfLines={1}>{selectionLabel(event, ticket.selection)}</AppText>
-              <AppText variant="label" tone="muted">1 guest</AppText>
+              <AppText variant="label" tone="muted">One guest</AppText>
             </View>
             <Pill tone={ticket.status === 'paid' || checkedIn ? 'good' : 'neutral'}>
               {checkedIn ? 'CHECKED IN' : ticket.status === 'paid' ? 'PAID' : 'RESERVED'}
@@ -102,8 +111,8 @@ export default function TicketDetailScreen() {
         >
           <Icon name="scan" color={checkedIn ? semantic.good : skin.muted} size={22} />
           <View style={{ flex: 1 }}>
-            <AppText variant="body" weight="sb">{checkedIn ? 'Checked in' : 'Not checked in yet'}</AppText>
-            <AppText variant="label" tone="muted">{checkedIn ? 'Enjoy the event' : 'Show this at the door'}</AppText>
+          <AppText variant="body" weight="sb">{checkedIn ? 'You are checked in' : 'Ready when you are'}</AppText>
+          <AppText variant="label" tone="muted">{checkedIn ? 'Enjoy the event.' : 'Show your code when you arrive.'}</AppText>
           </View>
           {event && total > 0 && <Money paise={total} variant="body" weight="b" tone="muted" />}
         </View>

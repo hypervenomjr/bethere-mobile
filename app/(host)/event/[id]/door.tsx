@@ -3,66 +3,65 @@ import { View, ScrollView, Pressable, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGlobalSearchParams } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { api } from '@/lib/api/client';
 import type { DoorScanResult } from '@/lib/api/client';
 import { useTokens } from '@/theme/ThemeProvider';
 import { AppText, Bar, Button, Icon, Divider } from '@/components/ui';
 import { HostHeader } from '@/components/HostHeader';
 
-const DEMO_TOKEN = 'tok_priya';
-
 export default function DoorScreen() {
   const { id } = useGlobalSearchParams<{ id: string }>();
   const { skin, space, radii, semantic } = useTokens();
   const [log, setLog] = useState<DoorScanResult[]>([]);
+  const [permission, requestPermission] = useCameraPermissions();
+  const [scanned, setScanned] = useState(false);
 
   const scan = useMutation({
-    mutationFn: () => api.scanDoor(id, DEMO_TOKEN),
-    onSuccess: (r) => setLog((prev) => [r, ...prev].slice(0, 6)),
+    mutationFn: (payload: string) => api.scanDoor(id, payload),
+    onSuccess: (r) => { setLog((prev) => [r, ...prev].slice(0, 6)); setScanned(false); },
+    onError: () => setScanned(false),
   });
 
   const admitted = 142 + log.filter((r) => r.status === 'admitted').length;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top']}>
-      <HostHeader title="Door" subtitle="Point at a guest’s rotating QR to admit" />
+      <HostHeader title="Check in" subtitle="Scan a guest's QR code when they arrive" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xl, gap: space.md }} showsVerticalScrollIndicator={false}>
-        {/* Progress */}
         <View style={{ backgroundColor: skin.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: skin.line, padding: space.md, gap: space.sm }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <AppText variant="micro" tone="muted">CHECKED IN</AppText>
+            <AppText variant="micro" tone="muted">PEOPLE INSIDE</AppText>
             <AppText variant="body" weight="b" mono>{admitted} / 260</AppText>
           </View>
           <Bar ratio={admitted / 260} tone="good" height={8} />
         </View>
 
-        {/* Viewfinder */}
-        <View style={{ height: 190, borderRadius: radii.xl, backgroundColor: semantic.bezel, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ height: 250, borderRadius: radii.xl, backgroundColor: semantic.bezel, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+          {permission?.granted ? <CameraView style={{ width: '100%', height: '100%' }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={scanned ? undefined : ({ data }) => { setScanned(true); scan.mutate(data); }} /> : null}
           <Corner color={skin.accent} style={{ top: 22, left: 44, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 6 }} />
           <Corner color={skin.accent} style={{ top: 22, right: 44, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 6 }} />
           <Corner color={skin.accent} style={{ bottom: 22, left: 44, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 6 }} />
           <Corner color={skin.accent} style={{ bottom: 22, right: 44, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 6 }} />
           <View style={{ position: 'absolute', height: 3, width: 150, borderRadius: 2, backgroundColor: semantic.good, opacity: 0.9 }} />
-          <Icon name="scan" color={skin.muted} size={44} />
+          {!permission?.granted ? <Icon name="scan" color={skin.muted} size={44} /> : null}
         </View>
 
-        <Button onPress={() => scan.mutate()} loading={scan.isPending}>Simulate scan</Button>
+        {!permission?.granted ? <Button onPress={() => void requestPermission()}>Allow camera</Button> : <AppText variant="body" tone="muted">Hold a guest QR inside the frame.</AppText>}
 
-        {/* Results */}
         {log.map((r, i) => (
           <ScanResultRow key={i} result={r} />
         ))}
 
-        {/* Manual fallback */}
         <Pressable
-          onPress={() => Alert.alert('Manual check-in', 'Look the guest up by name and admit them when a phone’s battery is dead. (Wire to manualCheckIn API.)')}
+          onPress={() => Alert.alert('Check in manually', 'Look up a guest by name when their phone battery is dead. Manual check-in will be added soon.')}
           style={{
             flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm,
             height: 46, borderRadius: radii.md, backgroundColor: skin.surface, borderWidth: 1.5, borderColor: skin.line,
           }}
         >
           <Icon name="plus" size={18} />
-          <AppText variant="title" weight="sb">Check in manually</AppText>
+          <AppText variant="title" weight="sb">Find a guest manually</AppText>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -90,10 +89,10 @@ function ScanResultRow({ result }: { result: DoorScanResult }) {
       </View>
       <View style={{ flex: 1 }}>
         <AppText variant="body" weight="b">
-          {ok ? 'Admitted' : dup ? 'Already inside' : 'Invalid'} · {result.guestName}
+          {ok ? 'Welcome in' : dup ? 'Already inside' : 'Could not check in'} · {result.guestName}
         </AppText>
         <AppText variant="label" mono tone={dup ? 'crit' : 'muted'}>
-          {ok ? result.selectionLabel ?? '' : dup ? 'Duplicate scan blocked' : 'Not on the list'}
+          {ok ? result.selectionLabel ?? '' : dup ? 'This QR was already used' : 'This QR is not valid for this event'}
         </AppText>
       </View>
     </View>

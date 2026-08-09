@@ -38,11 +38,12 @@ export default function DiscoverScreen() {
 
   const header = (
     <View style={{ gap: space.md, paddingBottom: space.md }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-        <View>
-          <AppText variant="label" tone="muted">Tonight in Mumbai</AppText>
-          <AppText variant="display">Discover</AppText>
-        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <View style={{ flex: 1, paddingRight: space.md }}>
+            <AppText variant="micro" tone="accent">MAKE A PLAN</AppText>
+            <AppText variant="display">Discover</AppText>
+            <AppText variant="body" tone="muted">Find something worth showing up for.</AppText>
+          </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs }}>
           <View
             style={{
@@ -57,7 +58,6 @@ export default function DiscoverScreen() {
         </View>
       </View>
 
-      {/* Search */}
       <View
         style={{
           flexDirection: 'row',
@@ -70,10 +70,10 @@ export default function DiscoverScreen() {
         }}
       >
         <Icon name="search" color={skin.muted} size={18} />
-        <AppText variant="body" tone="muted">Search parties, turf, movies…</AppText>
+        <AppText variant="body" tone="muted">Search events</AppText>
       </View>
 
-      {/* Filter chips */}
+      <AppText variant="micro" tone="muted">WHAT ARE YOU IN THE MOOD FOR?</AppText>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         {FILTERS.map((f) => {
           const on = f === active;
@@ -167,7 +167,7 @@ function EventCard({ event, onPress }: { event: EventSummary; onPress: () => voi
           <Icon name={categoryIcon(event.category)} color={skin.accent} size={26} />
         </View>
         <View style={{ flex: 1, marginLeft: space.md, gap: 3 }}>
-          <AppText variant="title" numberOfLines={1}>{event.title}</AppText>
+        <AppText variant="title" weight="sb" numberOfLines={1}>{event.title}</AppText>
           <AppText variant="label" tone="muted">{whenLabel(event.startsAt)} · {event.venue}</AppText>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 2 }}>
             <Pill tone={stat.tone}>{stat.label}</Pill>
@@ -176,6 +176,7 @@ function EventCard({ event, onPress }: { event: EventSummary; onPress: () => voi
             )}
           </View>
         </View>
+        <Icon name="arrowRight" color={skin.muted} size={18} />
       </Card>
     </Pressable>
   );

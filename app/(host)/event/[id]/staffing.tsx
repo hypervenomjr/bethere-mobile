@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useGlobalSearchParams } from 'expo-router';
+import { useGlobalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import type { StaffingRole, StaffingView, StaffMember } from '@/lib/api/types';
@@ -12,6 +12,7 @@ import { HostHeader } from '@/components/HostHeader';
 export default function StaffingScreen() {
   const { id } = useGlobalSearchParams<{ id: string }>();
   const { skin, space, radii } = useTokens();
+  const router = useRouter();
   const qc = useQueryClient();
 
   const eventQ = useQuery({ queryKey: ['event', id], queryFn: () => api.getEvent(id), enabled: !!id });
@@ -46,22 +47,20 @@ export default function StaffingScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top']}>
-      <HostHeader title="Staffing" subtitle={`${eventQ.data?.title ?? ''} · steps up per 20 guests`} />
+      <HostHeader title="Your team" subtitle={`${eventQ.data?.title ?? ''} · see what your event needs`} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xl, gap: space.md }} showsVerticalScrollIndicator={false}>
-        {/* Summary */}
         <View style={{ backgroundColor: skin.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: skin.line, padding: space.lg, flexDirection: 'row', justifyContent: 'space-between' }}>
           <View>
-            <AppText variant="micro" tone="muted">GUESTS GOING</AppText>
+            <AppText variant="micro" tone="muted">PEOPLE COMING</AppText>
             <AppText variant="display" weight="xb">{s.committedGuests}</AppText>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
-            <AppText variant="micro" tone="muted">ROLES UNCOVERED</AppText>
+            <AppText variant="micro" tone="muted">NEEDS ATTENTION</AppText>
             <AppText variant="display" weight="xb" mono tone={uncovered > 0 ? 'warn' : 'good'}>{uncovered}</AppText>
           </View>
         </View>
 
-        {/* Roles */}
-        <AppText variant="micro" tone="muted">ROLES</AppText>
+        <AppText variant="micro" tone="muted">WHAT YOUR EVENT NEEDS</AppText>
         <View style={{ backgroundColor: skin.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: skin.line, padding: space.lg, gap: space.md }}>
           {s.roles.map((r, i) => (
             <React.Fragment key={r.role}>
@@ -71,10 +70,13 @@ export default function StaffingScreen() {
           ))}
         </View>
 
-        {/* Members */}
+        <Button variant="secondary" fullWidth onPress={() => router.push(`/(host)/event/${id}/guests`)}>
+          View guests and contact details
+        </Button>
+
         {s.members.length > 0 && (
           <>
-            <AppText variant="micro" tone="muted">STAFF</AppText>
+            <AppText variant="micro" tone="muted">YOUR TEAM</AppText>
             <View style={{ backgroundColor: skin.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: skin.line, padding: space.lg, gap: space.md }}>
               {s.members.map((m, i) => (
                 <React.Fragment key={`${m.userId}-${m.role}`}>
@@ -94,12 +96,11 @@ export default function StaffingScreen() {
           </>
         )}
 
-        {/* Add staff */}
         {showAddForm ? (
           <View style={{ backgroundColor: skin.surface, borderRadius: radii.xl, borderWidth: 1.5, borderColor: skin.accent, padding: space.lg, gap: space.sm }}>
             {addError ? <Banner tone="crit" message={addError} /> : null}
             <Field
-              label="Staff account email"
+              label="Email address"
               value={email}
               onChangeText={setEmail}
               placeholder="server0@staff.app"
@@ -107,7 +108,7 @@ export default function StaffingScreen() {
               autoCapitalize="none"
               autoCorrect={false}
             />
-            <AppText variant="label" tone="muted">Role</AppText>
+            <AppText variant="label" tone="muted">They will help as</AppText>
             <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
               {s.roles.map((r) => (
                 <Pressable
@@ -135,7 +136,7 @@ export default function StaffingScreen() {
               }}
               style={{ marginTop: space.sm }}
             >
-              Add
+              Add to team
             </Button>
             <Button variant="ghost" size="sm" onPress={() => setShowAddForm(false)}>Cancel</Button>
           </View>
@@ -156,7 +157,7 @@ export default function StaffingScreen() {
             }}
           >
             <Icon name="plus" color={skin.accent} size={18} />
-            <AppText variant="title" weight="b" tone="accent">Add staff</AppText>
+            <AppText variant="title" weight="b" tone="accent">Add someone</AppText>
           </Pressable>
         )}
       </ScrollView>
@@ -174,8 +175,8 @@ function RoleRow({ role }: { role: StaffingRole }) {
         <AppText variant="title" weight="b" mono>{role.assigned}/{role.required}</AppText>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <AppText variant="label" tone="muted">1 staffer per {role.oneStaffPerGuests} guests</AppText>
-        <Pill tone={short ? 'warn' : 'good'}>{short ? `${role.shortfall} SHORT` : 'COVERED'}</Pill>
+        <AppText variant="label" tone="muted">1 person for every {role.oneStaffPerGuests} guests</AppText>
+        <Pill tone={short ? 'warn' : 'good'}>{short ? `NEED ${role.shortfall}` : 'READY'}</Pill>
       </View>
       <Bar ratio={ratio} tone={short ? 'warn' : 'good'} height={6} />
     </View>

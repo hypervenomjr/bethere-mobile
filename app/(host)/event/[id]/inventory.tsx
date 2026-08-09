@@ -51,10 +51,9 @@ export default function InventoryScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top']}>
-      <HostHeader title="Inventory" subtitle={`${eventQ.data?.title ?? ''} · editable live`} />
+      <HostHeader title="Event setup" subtitle={`${eventQ.data?.title ?? ''} · change costs as plans move`} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xl, gap: space.md }} showsVerticalScrollIndicator={false}>
-        {/* Tiers */}
-        <AppText variant="micro" tone="muted">TIERS</AppText>
+        <AppText variant="micro" tone="muted">WAYS TO JOIN</AppText>
         <Card>
           {p.tiers.map((t, i) => (
             <React.Fragment key={t.id}>
@@ -64,22 +63,20 @@ export default function InventoryScreen() {
           ))}
         </Card>
 
-        {/* Add-ons */}
-        <AppText variant="micro" tone="muted">ADD-ONS</AppText>
+        <AppText variant="micro" tone="muted">EXTRAS</AppText>
         <Card>
-          {/* Editable target addon */}
           {target && (
             <View style={{ backgroundColor: skin.chip, borderColor: skin.accent, borderWidth: 1.5, borderRadius: radii.md, padding: space.md, gap: space.md }}>
               <Row>
                 <AppText variant="title" weight="sb">{target.name}</AppText>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <AppText variant="label" mono tone="muted">sells </AppText>
+                  <AppText variant="label" mono tone="muted">people pay </AppText>
                   <Money paise={target.pricePaise} variant="label" tone="muted" />
-                  <AppText variant="label" mono tone="muted"> · {target.claimants} claimed</AppText>
+                  <AppText variant="label" mono tone="muted"> · {target.claimants} chosen</AppText>
                 </View>
               </Row>
               <Row>
-                <AppText variant="micro" tone="muted">CATERER UNIT COST</AppText>
+                <AppText variant="micro" tone="muted">YOUR COST FOR ONE</AppText>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                   <StepBtn sym="minus" onPress={() => onStep(-1)} />
                   <Money paise={currentUnit} variant="h2" weight="b" tone="accent" />
@@ -90,7 +87,7 @@ export default function InventoryScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: skin.surface, borderRadius: radii.sm, padding: space.md }}>
                   <Icon name="arrowUp" color={semantic.good} size={16} />
                   <View style={{ flex: 1 }}>
-                    <AppText variant="body" weight="sb">Estimate moved — live</AppText>
+                    <AppText variant="body" weight="sb">Your plan changed</AppText>
                     <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
                       <AppText variant="label" mono tone="good">committed {deltaC >= 0 ? '+' : ''}</AppText>
                       <Money paise={deltaC} variant="label" tone="good" />
@@ -102,7 +99,6 @@ export default function InventoryScreen() {
               )}
             </View>
           )}
-          {/* Remaining addons */}
           {p.addons.slice(1).map((a) => (
             <React.Fragment key={a.id}>
               <Divider />
@@ -141,7 +137,7 @@ function TierRow({ tier }: { tier: PlanningTierRow }) {
     <Row>
       <View>
         <AppText variant="title" weight="sb">{tier.name}</AppText>
-        <AppText variant="label" tone="muted">{tier.claimed}/{tier.stock} claimed</AppText>
+        <AppText variant="label" tone="muted">{tier.claimed}/{tier.stock} chosen</AppText>
       </View>
       {tier.pricePaise === 0 ? (
         <AppText variant="title" weight="b" mono tone="good">FREE</AppText>
@@ -158,13 +154,13 @@ function AddonRow({ addon }: { addon: PlanningAddonRow }) {
       <View>
         <AppText variant="title" weight="sb">{addon.name}</AppText>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <AppText variant="label" tone="muted">unit </AppText>
+          <AppText variant="label" tone="muted">your cost </AppText>
           <Money paise={addon.unitCostPaise} variant="label" tone="muted" />
         </View>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Money paise={addon.pricePaise} variant="title" weight="b" />
-        <AppText variant="label" mono tone="muted">{addon.claimants} claimed</AppText>
+        <AppText variant="label" mono tone="muted">{addon.claimants} chosen</AppText>
       </View>
     </Row>
   );
