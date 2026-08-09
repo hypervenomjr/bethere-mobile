@@ -1,7 +1,6 @@
 import { Tabs } from 'expo-router';
 import { useSkin } from '@/theme/ThemeProvider';
 import { Icon } from '@/components/ui/Icon';
-import { GlobalHeader } from '@/components/GlobalHeader';
 
 export default function HostLayout() {
   const skin = useSkin();
@@ -9,10 +8,7 @@ export default function HostLayout() {
   return (
     <Tabs
       screenOptions={{
-        header: () => <GlobalHeader />,
-        headerStyle: { backgroundColor: skin.canvas },
-        headerShadowVisible: false,
-        headerTitleStyle: { color: skin.ink },
+        headerShown: false,
         tabBarActiveTintColor: skin.accent,
         tabBarInactiveTintColor: skin.muted,
         tabBarStyle: { backgroundColor: skin.surface, borderTopColor: skin.line },

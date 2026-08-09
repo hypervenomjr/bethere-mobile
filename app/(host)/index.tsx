@@ -7,6 +7,7 @@ import { api } from '@/lib/api/client';
 import type { EventSummary } from '@/lib/api/types';
 import { useTokens } from '@/theme/ThemeProvider';
 import { AppText, Button, Card, Icon, Pill, LoadingView, ErrorView, EmptyView } from '@/components/ui';
+import { AvatarMenu } from '@/components/AvatarMenu';
 import { categoryIcon, whenLabel } from '@/lib/format';
 
 export default function HostEventsScreen() {
@@ -25,10 +26,13 @@ export default function HostEventsScreen() {
 
   const header = (
     <View style={{ gap: space.lg, paddingBottom: space.lg }}>
-      <View style={{ gap: space.xs }}>
-        <AppText variant="micro" tone="accent">HOST SPACE</AppText>
-        <AppText variant="display">Your events</AppText>
-        <AppText variant="body" tone="muted">Plan the details, keep your people ready, and run the door with confidence.</AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <View style={{ flex: 1, paddingRight: space.md, gap: space.xs }}>
+          <AppText variant="micro" tone="accent">HOST SPACE</AppText>
+          <AppText variant="display">Your events</AppText>
+          <AppText variant="body" tone="muted">Plan the details, keep your people ready, and run the door with confidence.</AppText>
+        </View>
+        <AvatarMenu />
       </View>
 
       <View style={{ flexDirection: 'row', gap: space.sm }}>

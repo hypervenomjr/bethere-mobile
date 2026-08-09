@@ -16,6 +16,7 @@ import {
   ErrorView,
   EmptyView,
 } from '@/components/ui';
+import { AvatarMenu } from '@/components/AvatarMenu';
 import { categoryIcon, whenLabel } from '@/lib/format';
 
 const FILTERS = ['All', 'Parties', 'Turf', 'Movies'] as const;
@@ -44,19 +45,8 @@ export default function DiscoverScreen() {
             <AppText variant="display">Discover</AppText>
             <AppText variant="body" tone="muted">Find something worth showing up for.</AppText>
           </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs }}>
-          <View
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: radii.pill,
-              backgroundColor: skin.chip,
-              borderWidth: 1.5,
-              borderColor: skin.accent,
-            }}
-          />
+          <AvatarMenu />
         </View>
-      </View>
 
       <View
         style={{

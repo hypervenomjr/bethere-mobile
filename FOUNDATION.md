@@ -317,4 +317,4 @@ api.getCostSummary(eventId)
 
 `getCostSummary` returns `rightNow`, `ifFull`, and `planned` money blocks (`revenue`, `cost`, `net`), plus `budget` and `coveredBy`. `coveredBy` is budget cost headroom: positive means projected spend fits the limit; negative means it exceeds it.
 
-`GlobalHeader` is mounted on host and attendee main tabs. It uses the active skin, the supplied logo, user initials, and a quick menu containing Profile and Sign out. It intentionally has no account-type switch.
+`AvatarMenu` (`src/components/AvatarMenu.tsx`) is a skin-aware circular initials avatar dropped inline into the top-right of the two landing screens' title rows — attendee Discover and host Events. Tapping it opens a quick menu (Profile / Sign out). There is no global header bar: both tab shells set `headerShown: false`, and the avatar appears only on the landing screens, not on Tickets/Profile or any pushed screen. It intentionally has no account-type switch.
