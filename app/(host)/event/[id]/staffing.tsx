@@ -1,189 +1,71 @@
 import React, { useState } from 'react';
-import { View, ScrollView, Pressable } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGlobalSearchParams, useRouter } from 'expo-router';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
-import type { StaffingRole, StaffingView, StaffMember } from '@/lib/api/types';
+import type { AttendeeRef, StaffingView } from '@/lib/api/types';
 import { useTokens } from '@/theme/ThemeProvider';
-import { AppText, Bar, Banner, Button, Field, Pill, Icon, Divider, LoadingView, ErrorView } from '@/components/ui';
+import { AppText, Banner, Button, Card, EmptyView, ErrorView, Field, Icon, LoadingView, Pill } from '@/components/ui';
 import { HostHeader } from '@/components/HostHeader';
 
-export default function StaffingScreen() {
+export default function CrewScreen() {
   const { id } = useGlobalSearchParams<{ id: string }>();
   const { skin, space, radii } = useTokens();
   const router = useRouter();
-  const qc = useQueryClient();
+  const queryClient = useQueryClient();
+  const [roleName, setRoleName] = useState('');
+  const [target, setTarget] = useState('');
+  const [activeRole, setActiveRole] = useState<string | null>(null);
+  const [compPhone, setCompPhone] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
-  const eventQ = useQuery({ queryKey: ['event', id], queryFn: () => api.getEvent(id), enabled: !!id });
-  const staffQ = useQuery({ queryKey: ['staffing', id], queryFn: () => api.getStaffing(id), enabled: !!id });
+  const staffing = useQuery({ queryKey: ['staffing', id], queryFn: () => api.getStaffing(id), enabled: !!id });
+  const attendees = useQuery({ queryKey: ['attendees', id], queryFn: () => api.getEventAttendees(id), enabled: !!id });
+  const save = (next: StaffingView) => queryClient.setQueryData(['staffing', id], next);
+  const mutation = useMutation({ mutationFn: (fn: () => Promise<StaffingView>) => fn(), onSuccess: save, onError: (err: Error) => setError(err.message) });
 
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [email, setEmail] = useState('');
-  const [role, setRole] = useState<string | null>(null);
-  const [addError, setAddError] = useState<string | null>(null);
+  if (staffing.isPending || attendees.isPending) return <Frame><LoadingView label="Loading crew..." /></Frame>;
+  if (staffing.isError || attendees.isError) return <Frame><ErrorView onRetry={() => { staffing.refetch(); attendees.refetch(); }} /></Frame>;
 
-  const addStaff = useMutation({
-    mutationFn: () => api.addStaff(id, email.trim(), role!),
-    onSuccess: (sv: StaffingView) => {
-      qc.setQueryData(['staffing', id], sv);
-      setEmail('');
-      setAddError(null);
-      setShowAddForm(false);
-    },
-    onError: (err: Error) => setAddError(err.message),
-  });
+  const view = staffing.data;
+  const activeMembers = new Set(view.members.map((member) => `${member.userId}:${member.role}`));
+  const checkedIn = attendees.data.filter((attendee) => attendee.checkedIn);
 
-  const removeStaff = useMutation({
-    mutationFn: (member: StaffMember) => api.removeStaff(id, member.userId, member.role),
-    onSuccess: (sv: StaffingView) => qc.setQueryData(['staffing', id], sv),
-  });
+  const addRole = () => {
+    const count = Number(target);
+    if (!roleName.trim() || !Number.isInteger(count) || count < 1) return setError('Enter a role and a whole-number target.');
+    setError(null);
+    mutation.mutate(() => api.setStaffRole(id, roleName.trim(), count));
+    setRoleName(''); setTarget('');
+  };
 
-  if (staffQ.isPending) return <Framed><LoadingView label="Loading staffing…" /></Framed>;
-  if (staffQ.isError) return <Framed><ErrorView onRetry={staffQ.refetch} /></Framed>;
+  return <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top']}>
+    <HostHeader title="Crew" subtitle="Plan help when you need it. Door access stays separate." />
+    <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xl, gap: space.md }}>
+      {error ? <Banner tone="crit" message={error} /> : null}
+      <Card style={{ gap: space.sm }}>
+        <AppText variant="micro" tone="muted">ARRIVALS</AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}><AppText variant="display" weight="xb">{view.arrived}</AppText><AppText variant="body" tone="muted">of {view.rsvped} have arrived</AppText></View>
+      </Card>
 
-  const s = staffQ.data;
-  const uncovered = s.roles.filter((r) => r.shortfall > 0).length;
+      <View style={{ gap: space.xs }}><AppText variant="micro" tone="accent">CREW TARGETS</AppText><AppText variant="h2">Who is helping?</AppText><AppText variant="body" tone="muted">Crew members must be attending this event.</AppText></View>
+      {view.roles.length === 0 ? <EmptyView icon="users" title="Working solo?" message="No crew needed. Add a role when you want help." /> : null}
+      {view.roles.map((role) => <Card key={role.role} style={{ gap: space.md }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><View><AppText variant="title" weight="sb">{role.role}</AppText><AppText variant="label" tone="muted">{role.assigned} of {role.target} filled</AppText></View><Pill tone={role.short > 0 ? 'warn' : 'good'}>{role.short > 0 ? `${role.short} NEEDED` : 'READY'}</Pill></View>
+        {activeRole === role.role ? <View style={{ gap: space.sm }}>
+          <AppText variant="label" tone="muted">Choose an attendee</AppText>
+          {attendees.data.map((attendee) => <Pressable key={attendee.userId} disabled={activeMembers.has(`${attendee.userId}:${role.role}`)} onPress={() => mutation.mutate(() => api.addStaff(id, attendee.userId, role.role))} style={{ opacity: activeMembers.has(`${attendee.userId}:${role.role}`) ? 0.45 : 1, padding: space.sm, borderRadius: radii.sm, backgroundColor: skin.surfaceAlt }}><AppText variant="body" weight="sb">{attendee.name}</AppText><AppText variant="label" tone="muted">{attendee.phone ?? 'No phone'}{attendee.checkedIn ? ' · arrived' : ''}</AppText></Pressable>)}
+          <Field label="Or comp someone by phone" value={compPhone} onChangeText={setCompPhone} placeholder="+91 98765 43210" keyboardType="phone-pad" />
+          <View style={{ flexDirection: 'row', gap: space.sm }}><Button variant="secondary" style={{ flex: 1 }} onPress={() => setActiveRole(null)}>Close</Button><Button style={{ flex: 1 }} disabled={!compPhone.trim()} onPress={() => { mutation.mutate(() => api.compCrew(id, compPhone.trim(), role.role)); setCompPhone(''); }}>Comp crew</Button></View>
+        </View> : <View style={{ flexDirection: 'row', gap: space.sm }}><Button variant="secondary" style={{ flex: 1 }} onPress={() => setActiveRole(role.role)}>Assign someone</Button><Button variant="ghost" size="sm" onPress={() => mutation.mutate(() => api.removeStaffRole(id, role.role))}>Remove</Button></View>}
+      </Card>)}
+      <Card style={{ gap: space.sm }}><AppText variant="title" weight="sb">Add a role</AppText><Field label="Role" value={roleName} onChangeText={setRoleName} placeholder="e.g. Bartender" /><Field label="How many people?" value={target} onChangeText={setTarget} placeholder="e.g. 2" keyboardType="number-pad" /><Button fullWidth loading={mutation.isPending} onPress={addRole}>Add role</Button></Card>
 
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top']}>
-      <HostHeader title="Your team" subtitle={`${eventQ.data?.title ?? ''} · see what your event needs`} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xl, gap: space.md }} showsVerticalScrollIndicator={false}>
-        <View style={{ backgroundColor: skin.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: skin.line, padding: space.lg, flexDirection: 'row', justifyContent: 'space-between' }}>
-          <View>
-            <AppText variant="micro" tone="muted">PEOPLE COMING</AppText>
-            <AppText variant="display" weight="xb">{s.committedGuests}</AppText>
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <AppText variant="micro" tone="muted">NEEDS ATTENTION</AppText>
-            <AppText variant="display" weight="xb" mono tone={uncovered > 0 ? 'warn' : 'good'}>{uncovered}</AppText>
-          </View>
-        </View>
-
-        <AppText variant="micro" tone="muted">WHAT YOUR EVENT NEEDS</AppText>
-        <View style={{ backgroundColor: skin.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: skin.line, padding: space.lg, gap: space.md }}>
-          {s.roles.map((r, i) => (
-            <React.Fragment key={r.role}>
-              {i > 0 && <Divider />}
-              <RoleRow role={r} />
-            </React.Fragment>
-          ))}
-        </View>
-
-        <Button variant="secondary" fullWidth onPress={() => router.push(`/(host)/event/${id}/guests`)}>
-          View guests and contact details
-        </Button>
-
-        {s.members.length > 0 && (
-          <>
-            <AppText variant="micro" tone="muted">YOUR TEAM</AppText>
-            <View style={{ backgroundColor: skin.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: skin.line, padding: space.lg, gap: space.md }}>
-              {s.members.map((m, i) => (
-                <React.Fragment key={`${m.userId}-${m.role}`}>
-                  {i > 0 && <Divider />}
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <View>
-                      <AppText variant="title" weight="sb">{m.name}</AppText>
-                      <AppText variant="label" tone="muted" style={{ textTransform: 'capitalize' }}>{m.role}</AppText>
-                    </View>
-                    <Pressable onPress={() => removeStaff.mutate(m)} hitSlop={8} disabled={removeStaff.isPending}>
-                      <Icon name="minus" color={skin.muted} size={18} />
-                    </Pressable>
-                  </View>
-                </React.Fragment>
-              ))}
-            </View>
-          </>
-        )}
-
-        {showAddForm ? (
-          <View style={{ backgroundColor: skin.surface, borderRadius: radii.xl, borderWidth: 1.5, borderColor: skin.accent, padding: space.lg, gap: space.sm }}>
-            {addError ? <Banner tone="crit" message={addError} /> : null}
-            <Field
-              label="Email address"
-              value={email}
-              onChangeText={setEmail}
-              placeholder="server0@staff.app"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <AppText variant="label" tone="muted">They will help as</AppText>
-            <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
-              {s.roles.map((r) => (
-                <Pressable
-                  key={r.role}
-                  onPress={() => setRole(r.role)}
-                  style={{
-                    paddingHorizontal: space.md,
-                    paddingVertical: space.sm,
-                    borderRadius: radii.pill,
-                    backgroundColor: role === r.role ? skin.accent : skin.chip,
-                  }}
-                >
-                  <AppText variant="label" weight="sb" tone={role === r.role ? 'inverse' : 'ink'} style={{ textTransform: 'capitalize' }}>
-                    {r.role}
-                  </AppText>
-                </Pressable>
-              ))}
-            </View>
-            <Button
-              loading={addStaff.isPending}
-              disabled={!email.trim() || !role}
-              onPress={() => {
-                setAddError(null);
-                addStaff.mutate();
-              }}
-              style={{ marginTop: space.sm }}
-            >
-              Add to team
-            </Button>
-            <Button variant="ghost" size="sm" onPress={() => setShowAddForm(false)}>Cancel</Button>
-          </View>
-        ) : (
-          <Pressable
-            onPress={() => setShowAddForm(true)}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: space.sm,
-              height: 46,
-              borderRadius: radii.md,
-              backgroundColor: skin.surface,
-              borderWidth: 1.5,
-              borderColor: skin.accent,
-              borderStyle: 'dashed',
-            }}
-          >
-            <Icon name="plus" color={skin.accent} size={18} />
-            <AppText variant="title" weight="b" tone="accent">Add someone</AppText>
-          </Pressable>
-        )}
-      </ScrollView>
-    </SafeAreaView>
-  );
+      <Card style={{ gap: space.sm }}><AppText variant="micro" tone="accent">DOOR ACCESS</AppText><AppText variant="title" weight="sb">Hand the scanner to...</AppText><AppText variant="body" tone="muted">Only people already checked in can scan guests.</AppText><AppText variant="body" weight="sb">You (host) · always allowed</AppText>{checkedIn.length === 0 ? <AppText variant="body" tone="muted">No attendees have arrived yet.</AppText> : checkedIn.map((attendee) => { const granted = view.doorGrants.includes(attendee.userId); return <View key={attendee.userId} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><View><AppText variant="body" weight="sb">{attendee.name}</AppText><AppText variant="label" tone="muted">{attendee.phone ?? 'No phone'}</AppText></View><Button variant="secondary" size="sm" onPress={() => mutation.mutate(() => granted ? api.revokeDoor(id, attendee.userId) : api.grantDoor(id, attendee.userId))}>{granted ? 'Remove' : 'Grant'}</Button></View>; })}</Card>
+      <Button variant="secondary" fullWidth onPress={() => router.push(`/(host)/event/${id}/guests`)}>View guests and contact details</Button>
+    </ScrollView>
+  </SafeAreaView>;
 }
 
-function RoleRow({ role }: { role: StaffingRole }) {
-  const short = role.shortfall > 0;
-  const ratio = role.required > 0 ? role.assigned / role.required : 1;
-  return (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <AppText variant="title" weight="sb" style={{ textTransform: 'capitalize' }}>{role.role}</AppText>
-        <AppText variant="title" weight="b" mono>{role.assigned}/{role.required}</AppText>
-      </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <AppText variant="label" tone="muted">1 person for every {role.oneStaffPerGuests} guests</AppText>
-        <Pill tone={short ? 'warn' : 'good'}>{short ? `NEED ${role.shortfall}` : 'READY'}</Pill>
-      </View>
-      <Bar ratio={ratio} tone={short ? 'warn' : 'good'} height={6} />
-    </View>
-  );
-}
-
-function Framed({ children }: { children: React.ReactNode }) {
-  const { skin } = useTokens();
-  return <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top']}>{children}</SafeAreaView>;
-}
+function Frame({ children }: { children: React.ReactNode }) { const { skin } = useTokens(); return <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top']}>{children}</SafeAreaView>; }

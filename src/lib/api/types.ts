@@ -122,10 +122,9 @@ export interface PlanningView {
 
 export interface StaffingRole {
   role: string;
-  oneStaffPerGuests: number;
-  required: number;
+  target: number;
   assigned: number;
-  shortfall: number;
+  short: number;
 }
 
 export interface StaffMember {
@@ -135,11 +134,34 @@ export interface StaffMember {
 }
 
 export interface StaffingView {
-  committedGuests: number;
   roles: StaffingRole[];
-  totalShortfall: number;
+  totalShort: number;
   fullyStaffed: boolean;
+  rsvped: number;
+  arrived: number;
   members: StaffMember[];
+  doorGrants: string[]; // userIds granted door-scan access
+}
+
+export interface AttendeeRef {
+  userId: string;
+  name: string;
+  phone: string | null;
+  checkedIn: boolean;
+}
+
+export interface CostBlock {
+  revenue: number;
+  cost: number;
+  net: number;
+}
+
+export interface CostSummary {
+  rightNow: CostBlock;
+  ifFull: CostBlock;
+  planned: CostBlock;
+  budget: number | null;
+  coveredBy: number | null; // budget (cost ceiling) minus projected cost; >=0 = within budget
 }
 
 export type PaymentStatus = 'created' | 'paid' | 'failed';

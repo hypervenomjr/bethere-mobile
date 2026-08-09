@@ -25,11 +25,22 @@ export default function TicketDetailScreen() {
 
   const ticketQ = useQuery({ queryKey: ['ticket', id], queryFn: () => api.getTicket(id), enabled: !!id });
   const ticket = ticketQ.data;
+  const [doorToken, setDoorToken] = useState<string | null>(null);
   const eventQ = useQuery({
     queryKey: ['event', ticket?.eventId],
     queryFn: () => api.getEvent(ticket!.eventId),
     enabled: !!ticket,
   });
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => { try { const token = await api.getDoorToken(id); if (active) setDoorToken(token.payload); } catch {} };
+    if (id) {
+      void refresh();
+      const interval = setInterval(() => void refresh(), 30_000);
+      return () => { active = false; clearInterval(interval); };
+    }
+    return () => { active = false; };
+  }, [id]);
 
   if (ticketQ.isPending) return <Framed><LoadingView label="Loading ticket…" /></Framed>;
   if (ticketQ.isError) return <Framed><ErrorView onRetry={ticketQ.refetch} /></Framed>;
@@ -38,15 +49,6 @@ export default function TicketDetailScreen() {
   const event = eventQ.data;
   const total = event ? selectTotalPaise(event)(ticket.selection) : 0;
   const checkedIn = ticket.status === 'checked_in';
-  const [doorToken, setDoorToken] = useState<string | null>(null);
-  useEffect(() => {
-    let active = true;
-    const refresh = async () => { try { const token = await api.getDoorToken(id); if (active) setDoorToken(token.payload); } catch {} };
-    void refresh();
-    const interval = setInterval(() => void refresh(), 30_000);
-    return () => { active = false; clearInterval(interval); };
-  }, [id]);
-
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md }} showsVerticalScrollIndicator={false}>

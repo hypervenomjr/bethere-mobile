@@ -1,5 +1,7 @@
 # FOUNDATION.md — BeThere Mobile
 
+> **Current-state note (2026-08-09):** This document predates the account-type split and should not be treated as a complete route inventory. `accountType` is fixed (`host` or `attendee`); there is no `useMode` or mode toggle. The Staffing V2 contract below is current.
+
 This is the contract for building screens. It documents every exported
 primitive, hook, store, and API method. **Screen-builders should read only
 this file** — not the source — to know what's available and how to call it.
@@ -293,3 +295,26 @@ Used by every route file today. Replace the route file's contents with the real 
 - `mode` (attendee/host) is intentionally **not persisted** — every cold start begins in attendee mode. Flip with `<ModeToggle/>`.
 - `Pill`'s `good`/`accent` tones share `skin.chip` (no separate "good chip" token exists in the brief's token list) — see §3.
 - The mock's `verifyCheckout`/`createPaymentOrder` are not wired to real Razorpay — they return synthetic IDs/amounts for UI wiring only.
+
+---
+
+## 9. Staffing V2 API
+
+Crew is optional and target-based. `StaffingView` exposes `roles: { role, target, assigned, short }[]`, `totalShort`, `fullyStaffed`, always-on `rsvped`/`arrived` arrival counts, existing `members`, and `doorGrants` user IDs.
+
+```ts
+api.getStaffing(eventId)
+api.setStaffRole(eventId, role, target)
+api.removeStaffRole(eventId, role)
+api.getEventAttendees(eventId) // { userId, name, phone, checkedIn }[]
+api.addStaff(eventId, attendeeUserId, role)
+api.removeStaff(eventId, attendeeUserId, role)
+api.compCrew(eventId, phone, role)
+api.grantDoor(eventId, checkedInAttendeeUserId)
+api.revokeDoor(eventId, attendeeUserId)
+api.getCostSummary(eventId)
+```
+
+`getCostSummary` returns `rightNow`, `ifFull`, and `planned` money blocks (`revenue`, `cost`, `net`), plus `budget` and `coveredBy`. `coveredBy` is budget cost headroom: positive means projected spend fits the limit; negative means it exceeds it.
+
+`GlobalHeader` is mounted on host and attendee main tabs. It uses the active skin, the supplied logo, user initials, and a quick menu containing Profile and Sign out. It intentionally has no account-type switch.

@@ -1,6 +1,8 @@
 import type {
   AccountType,
+  AttendeeRef,
   Attendance,
+  CostSummary,
   EventDetail,
   EventGuest,
   EventSummary,
@@ -87,8 +89,15 @@ export interface ApiClient {
   getPlanningView(eventId: string): Promise<PlanningView>;
   setAddonUnitCost(eventId: string, addonId: string, unitCostPaise: number): Promise<PlanningView>;
   getStaffing(eventId: string): Promise<StaffingView>;
-  addStaff(eventId: string, email: string, role: string): Promise<StaffingView>;
+  setStaffRole(eventId: string, role: string, target: number): Promise<StaffingView>;
+  removeStaffRole(eventId: string, role: string): Promise<StaffingView>;
+  addStaff(eventId: string, userId: string, role: string): Promise<StaffingView>;
   removeStaff(eventId: string, userId: string, role: string): Promise<StaffingView>;
+  compCrew(eventId: string, phone: string, role: string): Promise<StaffingView>;
+  grantDoor(eventId: string, userId: string): Promise<StaffingView>;
+  revokeDoor(eventId: string, userId: string): Promise<StaffingView>;
+  getEventAttendees(eventId: string): Promise<AttendeeRef[]>;
+  getCostSummary(eventId: string): Promise<CostSummary>;
   scanDoor(eventId: string, token: string): Promise<DoorScanResult>;
   getGuests(eventId: string): Promise<EventGuest[]>;
   getDoorToken(attendanceId: string): Promise<{ payload: string; expiresAt: string }>;

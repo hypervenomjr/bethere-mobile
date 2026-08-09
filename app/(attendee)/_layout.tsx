@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { useSkin } from '@/theme/ThemeProvider';
 import { Icon } from '@/components/ui/Icon';
+import { GlobalHeader } from '@/components/GlobalHeader';
 
 export default function AttendeeLayout() {
   const skin = useSkin();
@@ -8,6 +9,7 @@ export default function AttendeeLayout() {
   return (
     <Tabs
       screenOptions={{
+        header: () => <GlobalHeader />,
         headerStyle: { backgroundColor: skin.canvas },
         headerShadowVisible: false,
         headerTitleStyle: { color: skin.ink },
@@ -20,7 +22,6 @@ export default function AttendeeLayout() {
         name="index"
         options={{
           title: 'Discover',
-          headerShown: false,
           tabBarIcon: ({ color, size }) => <Icon name="search" color={color} size={size} />,
         }}
       />
@@ -28,7 +29,6 @@ export default function AttendeeLayout() {
         name="tickets/index"
         options={{
           title: 'Tickets',
-          headerShown: false,
           tabBarIcon: ({ color, size }) => <Icon name="ticket" color={color} size={size} />,
         }}
       />

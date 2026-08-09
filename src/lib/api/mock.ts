@@ -11,6 +11,8 @@ import type {
 import type {
   AccountType,
   Addon,
+  AttendeeRef,
+  CostSummary,
   Attendance,
   EventDetail,
   EventSummary,
@@ -250,14 +252,16 @@ function buildPlanningView(): PlanningView {
 
 function buildStaffingView(): StaffingView {
   return {
-    committedGuests: 48,
     roles: [
-      { role: 'Server', oneStaffPerGuests: 20, required: 3, assigned: 2, shortfall: 1 },
-      { role: 'Guard', oneStaffPerGuests: 50, required: 1, assigned: 1, shortfall: 0 },
-      { role: 'Bartender', oneStaffPerGuests: 40, required: 2, assigned: 2, shortfall: 0 },
+      { role: 'Server', target: 3, assigned: 2, short: 1 },
+      { role: 'Guard', target: 1, assigned: 1, short: 0 },
+      { role: 'Bartender', target: 2, assigned: 2, short: 0 },
     ],
-    totalShortfall: 1,
+    totalShort: 1,
     fullyStaffed: false,
+    rsvped: 48,
+    arrived: 12,
+    doorGrants: [],
     members: [
       { userId: 'staff1', name: 'Server One', role: 'Server' },
       { userId: 'staff2', name: 'Server Two', role: 'Server' },
@@ -293,6 +297,13 @@ export class MockApiClient implements ApiClient {
   private readonly attendances: Attendance[] = [FIXTURE_TICKET];
   private currentUser: User = { ...FIXTURE_USER };
   private staffingView: StaffingView = buildStaffingView();
+  private attendees: AttendeeRef[] = [
+    { userId: 'staff1', name: 'Server One', phone: '+919000000001', checkedIn: true },
+    { userId: 'staff2', name: 'Server Two', phone: '+919000000002', checkedIn: true },
+    { userId: 'staff3', name: 'Guard One', phone: '+919000000003', checkedIn: true },
+    { userId: 'staff4', name: 'Bartender One', phone: '+919000000004', checkedIn: false },
+    { userId: 'staff5', name: 'Bartender Two', phone: '+919000000005', checkedIn: false },
+  ];
   private readonly myCreatedEventIds: string[] = [];
 
   private async latency() {
@@ -436,21 +447,71 @@ export class MockApiClient implements ApiClient {
   private recomputeStaffing(): void {
     const roles = this.staffingView.roles.map((r) => {
       const assigned = this.staffingView.members.filter((m) => m.role === r.role).length;
-      return { ...r, assigned, shortfall: Math.max(0, r.required - assigned) };
+      return { ...r, assigned, short: Math.max(0, r.target - assigned) };
     });
-    const totalShortfall = roles.reduce((s, r) => s + r.shortfall, 0);
-    this.staffingView = { ...this.staffingView, roles, totalShortfall, fullyStaffed: totalShortfall === 0 };
+    const totalShort = roles.reduce((sum, role) => sum + role.short, 0);
+    this.staffingView = { ...this.staffingView, roles, totalShort, fullyStaffed: totalShort === 0 };
   }
 
-  async addStaff(_eventId: string, email: string, role: string): Promise<StaffingView> {
+  async setStaffRole(_eventId: string, role: string, target: number): Promise<StaffingView> {
+    await this.latency();
+    const roles = this.staffingView.roles.filter((item) => item.role !== role);
+    this.staffingView = { ...this.staffingView, roles: [...roles, { role, target, assigned: 0, short: target }] };
+    this.recomputeStaffing();
+    return this.staffingView;
+  }
+
+  async removeStaffRole(_eventId: string, role: string): Promise<StaffingView> {
+    await this.latency();
+    this.staffingView = { ...this.staffingView, roles: this.staffingView.roles.filter((item) => item.role !== role) };
+    this.recomputeStaffing();
+    return this.staffingView;
+  }
+
+  async addStaff(_eventId: string, userId: string, role: string): Promise<StaffingView> {
     await this.latency();
     this.throwIfForcedError();
+    const attendee = this.attendees.find((item) => item.userId === userId);
+    if (!attendee) throw new Error('Attendee not found');
     this.staffingView = {
       ...this.staffingView,
-      members: [...this.staffingView.members, { userId: id('staff'), name: email.split('@')[0]!, role }],
+      members: [...this.staffingView.members, { userId, name: attendee.name, role }],
     };
     this.recomputeStaffing();
     return this.staffingView;
+  }
+
+  async compCrew(_eventId: string, phone: string, role: string): Promise<StaffingView> {
+    await this.latency();
+    const attendee = { userId: id('crew'), name: 'Crew member', phone, checkedIn: false };
+    this.attendees = [...this.attendees, attendee];
+    return this.addStaff(_eventId, attendee.userId, role);
+  }
+
+  async grantDoor(_eventId: string, userId: string): Promise<StaffingView> {
+    await this.latency();
+    if (!this.attendees.find((attendee) => attendee.userId === userId)?.checkedIn) throw new Error('Attendee must be checked in to man the door');
+    this.staffingView = { ...this.staffingView, doorGrants: Array.from(new Set([...this.staffingView.doorGrants, userId])) };
+    return this.staffingView;
+  }
+
+  async revokeDoor(_eventId: string, userId: string): Promise<StaffingView> {
+    await this.latency();
+    this.staffingView = { ...this.staffingView, doorGrants: this.staffingView.doorGrants.filter((id) => id !== userId) };
+    return this.staffingView;
+  }
+
+  async getEventAttendees(_eventId: string): Promise<AttendeeRef[]> { await this.latency(); return this.attendees; }
+
+  async getCostSummary(_eventId: string): Promise<CostSummary> {
+    await this.latency();
+    return {
+      rightNow: { revenue: 4240000, cost: 2690000, net: 1550000 },
+      ifFull: { revenue: 7500000, cost: 3800000, net: 3700000 },
+      planned: { revenue: 7500000, cost: 3800000, net: 3700000 },
+      budget: 4500000,
+      coveredBy: 700000,
+    };
   }
 
   async removeStaff(_eventId: string, userId: string, role: string): Promise<StaffingView> {

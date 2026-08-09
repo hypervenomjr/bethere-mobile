@@ -11,7 +11,9 @@ import type {
 } from './client';
 import type {
   AccountType,
+  AttendeeRef,
   Attendance,
+  CostSummary,
   EventDetail,
   EventGuest,
   EventSummary,
@@ -105,11 +107,33 @@ export class HttpApiClient implements ApiClient {
   getStaffing(eventId: string): Promise<StaffingView> {
     return this.request(`/events/${eventId}/staffing`);
   }
-  addStaff(eventId: string, email: string, role: string): Promise<StaffingView> {
-    return this.request(`/events/${eventId}/staff`, { method: 'POST', body: { email, role } });
+  setStaffRole(eventId: string, role: string, target: number): Promise<StaffingView> {
+    return this.request(`/events/${eventId}/staff-roles`, { method: 'PUT', body: { role, target } });
+  }
+  removeStaffRole(eventId: string, role: string): Promise<StaffingView> {
+    return this.request(`/events/${eventId}/staff-roles/${encodeURIComponent(role)}`, { method: 'DELETE' });
+  }
+  addStaff(eventId: string, userId: string, role: string): Promise<StaffingView> {
+    return this.request(`/events/${eventId}/staff`, { method: 'POST', body: { userId, role } });
   }
   removeStaff(eventId: string, userId: string, role: string): Promise<StaffingView> {
     return this.request(`/events/${eventId}/staff/remove`, { method: 'POST', body: { userId, role } });
+  }
+  compCrew(eventId: string, phone: string, role: string): Promise<StaffingView> {
+    return this.request(`/events/${eventId}/crew/comp`, { method: 'POST', body: { phone, role } });
+  }
+  grantDoor(eventId: string, userId: string): Promise<StaffingView> {
+    return this.request(`/events/${eventId}/door-grants`, { method: 'POST', body: { userId } });
+  }
+  revokeDoor(eventId: string, userId: string): Promise<StaffingView> {
+    return this.request(`/events/${eventId}/door-grants/${userId}`, { method: 'DELETE' });
+  }
+  async getEventAttendees(eventId: string): Promise<AttendeeRef[]> {
+    const response = await this.request<{ attendees: AttendeeRef[] }>(`/events/${eventId}/attendees`);
+    return response.attendees;
+  }
+  getCostSummary(eventId: string): Promise<CostSummary> {
+    return this.request(`/events/${eventId}/cost-summary`);
   }
   scanDoor(eventId: string, token: string): Promise<DoorScanResult> {
     return this.request(`/events/${eventId}/door/scan`, { method: 'POST', body: { payload: token } });
