@@ -149,6 +149,7 @@ export interface AttendeeRef {
   name: string;
   phone: string | null;
   checkedIn: boolean;
+  paidOrFree: boolean;
 }
 
 export interface CostBlock {

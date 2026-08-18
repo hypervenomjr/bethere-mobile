@@ -12,6 +12,7 @@ export type IconName =
   | 'ticket'
   | 'user'
   | 'chevronLeft'
+  | 'chevronDown'
   | 'arrowRight'
   | 'check'
   | 'plus'
@@ -66,6 +67,7 @@ const ICONS: Record<IconName, Elem[]> = {
     { type: 'path', d: 'M5 20 a7 7 0 0 1 14 0' },
   ],
   chevronLeft: [{ type: 'path', d: 'M15 5 l-7 7 7 7' }],
+  chevronDown: [{ type: 'path', d: 'M5 9 l7 7 7 -7' }],
   arrowRight: [{ type: 'path', d: 'M4 12 h16 M13 5 l7 7 -7 7' }],
   check: [{ type: 'path', d: 'M4 13 l5 5 L20 6' }],
   plus: [{ type: 'path', d: 'M12 4 v16 M4 12 h16' }],

@@ -62,9 +62,7 @@ export function DoorScanner({ eventId }: { eventId: string }) {
 
         {!permission?.granted ? <Button onPress={() => void requestPermission()}>Allow camera</Button> : <AppText variant="body" tone="muted">Hold a guest QR inside the frame.</AppText>}
 
-        {log.map((r, i) => (
-          <ScanResultRow key={i} result={r} />
-        ))}
+        {log[0] && <ScanResultRow result={log[0]} />}
 
         <Pressable
           onPress={() => setShowManual((s) => !s)}

@@ -300,11 +300,11 @@ export class MockApiClient implements ApiClient {
   private currentUser: User = { ...FIXTURE_USER };
   private staffingView: StaffingView = buildStaffingView();
   private attendees: AttendeeRef[] = [
-    { userId: 'staff1', name: 'Server One', phone: '+919000000001', checkedIn: true },
-    { userId: 'staff2', name: 'Server Two', phone: '+919000000002', checkedIn: true },
-    { userId: 'staff3', name: 'Guard One', phone: '+919000000003', checkedIn: true },
-    { userId: 'staff4', name: 'Bartender One', phone: '+919000000004', checkedIn: false },
-    { userId: 'staff5', name: 'Bartender Two', phone: '+919000000005', checkedIn: false },
+    { userId: 'staff1', name: 'Server One', phone: '+919000000001', checkedIn: true, paidOrFree: true },
+    { userId: 'staff2', name: 'Server Two', phone: '+919000000002', checkedIn: true, paidOrFree: false },
+    { userId: 'staff3', name: 'Guard One', phone: '+919000000003', checkedIn: true, paidOrFree: true },
+    { userId: 'staff4', name: 'Bartender One', phone: '+919000000004', checkedIn: false, paidOrFree: true },
+    { userId: 'staff5', name: 'Bartender Two', phone: '+919000000005', checkedIn: false, paidOrFree: false },
   ];
   private readonly myCreatedEventIds: string[] = [];
 
@@ -486,7 +486,7 @@ export class MockApiClient implements ApiClient {
 
   async compCrew(_eventId: string, phone: string, role: string): Promise<StaffingView> {
     await this.latency();
-    const attendee = { userId: id('crew'), name: 'Crew member', phone, checkedIn: false };
+    const attendee = { userId: id('crew'), name: 'Crew member', phone, checkedIn: false, paidOrFree: true };
     this.attendees = [...this.attendees, attendee];
     return this.addStaff(_eventId, attendee.userId, role);
   }
