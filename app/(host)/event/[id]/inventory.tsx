@@ -67,14 +67,14 @@ export default function InventoryScreen() {
         <Card>
           {target && (
             <View style={{ backgroundColor: skin.chip, borderColor: skin.accent, borderWidth: 1.5, borderRadius: radii.md, padding: space.md, gap: space.md }}>
-              <Row>
+              <View style={{ gap: space.xs }}>
                 <AppText variant="title" weight="sb">{target.name}</AppText>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
                   <AppText variant="label" mono tone="muted">people pay </AppText>
                   <Money paise={target.pricePaise} variant="label" tone="muted" />
                   <AppText variant="label" mono tone="muted"> · {target.claimants} chosen</AppText>
                 </View>
-              </Row>
+              </View>
               <Row>
                 <AppText variant="micro" tone="muted">YOUR COST FOR ONE</AppText>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
