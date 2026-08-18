@@ -36,6 +36,19 @@ export default function DiscoverScreen() {
     queryKey: ['events'],
     queryFn: () => api.listOpenEvents(),
   });
+  const { data: tickets, isPending: ticketsPending, isError: ticketsError, refetch: refetchTickets } = useQuery({
+    queryKey: ['tickets'],
+    queryFn: () => api.myTickets(),
+  });
+
+  const pending = isPending || ticketsPending;
+  const failed = isError || ticketsError;
+  const refetchAll = () => {
+    refetch();
+    refetchTickets();
+  };
+  const goingEventIds = new Set((tickets ?? []).map((t) => t.eventId));
+  const openEvents = data?.filter((e) => !goingEventIds.has(e.id)) ?? [];
 
   const header = (
     <View style={{ gap: space.md, paddingBottom: space.md }}>
@@ -87,15 +100,15 @@ export default function DiscoverScreen() {
   );
 
   let body: React.ReactNode;
-  if (isPending) {
+  if (pending) {
     body = <LoadingView label="Loading events…" />;
-  } else if (isError) {
-    body = <ErrorView onRetry={refetch} />;
-  } else if (data.length === 0) {
+  } else if (failed) {
+    body = <ErrorView onRetry={refetchAll} />;
+  } else if (openEvents.length === 0) {
     body = <EmptyView icon="search" title="No events yet" message="Pull to refresh to check again." />;
   } else {
     const cat = FILTER_CATEGORY[active];
-    const shown = cat ? data.filter((e) => e.category === cat) : data;
+    const shown = cat ? openEvents.filter((e) => e.category === cat) : openEvents;
     body = (
       <FlatList
         data={shown}
@@ -104,7 +117,7 @@ export default function DiscoverScreen() {
         contentContainerStyle={{ padding: space.lg, gap: space.md }}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={skin.accent} />
+          <RefreshControl refreshing={isRefetching} onRefresh={refetchAll} tintColor={skin.accent} />
         }
         ListEmptyComponent={
           <EmptyView icon="search" title={`No ${active.toLowerCase()} right now`} message="Try another filter." />
@@ -115,7 +128,7 @@ export default function DiscoverScreen() {
   }
 
   // When loading/empty/error, still show the header above the state view.
-  if (isPending || isError || (data && data.length === 0)) {
+  if (pending || failed || (openEvents && openEvents.length === 0)) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top']}>
         <View style={{ padding: space.lg, flex: 1 }}>
