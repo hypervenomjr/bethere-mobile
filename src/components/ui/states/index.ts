@@ -6,3 +6,5 @@ export { ErrorView } from './ErrorView';
 export type { ErrorViewProps } from './ErrorView';
 export { InlineError, Banner } from './InlineError';
 export type { InlineErrorProps, BannerProps, BannerTone } from './InlineError';
+export { Snackbar } from './Snackbar';
+export type { SnackbarProps } from './Snackbar';

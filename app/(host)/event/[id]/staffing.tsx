@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import type { AttendeeRef, StaffingView } from '@/lib/api/types';
 import { useTokens } from '@/theme/ThemeProvider';
-import { AppText, Banner, Button, Card, EmptyView, ErrorView, Field, Icon, LoadingView, Pill } from '@/components/ui';
+import { AppText, Snackbar, Button, Card, EmptyView, ErrorView, Field, Icon, LoadingView, Pill } from '@/components/ui';
 import { HostHeader } from '@/components/HostHeader';
 
 export default function CrewScreen() {
@@ -43,7 +43,6 @@ export default function CrewScreen() {
   return <SafeAreaView style={{ flex: 1, backgroundColor: skin.canvas }} edges={['top']}>
     <HostHeader title="Crew" subtitle="Plan help when you need it. Door access stays separate." />
     <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xl, gap: space.md }}>
-      {error ? <Banner tone="crit" message={error} /> : null}
       <Card style={{ gap: space.sm }}>
         <AppText variant="micro" tone="muted">ARRIVALS</AppText>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}><AppText variant="display" weight="xb">{view.arrived}</AppText><AppText variant="body" tone="muted">of {view.rsvped} have arrived</AppText></View>
@@ -65,6 +64,7 @@ export default function CrewScreen() {
       <Card style={{ gap: space.sm }}><AppText variant="micro" tone="accent">DOOR ACCESS</AppText><AppText variant="title" weight="sb">Hand the scanner to...</AppText><AppText variant="body" tone="muted">Only people already checked in can scan guests.</AppText><AppText variant="body" weight="sb">You (host) · always allowed</AppText>{checkedIn.length === 0 ? <AppText variant="body" tone="muted">No attendees have arrived yet.</AppText> : checkedIn.map((attendee) => { const granted = view.doorGrants.includes(attendee.userId); return <View key={attendee.userId} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><View><AppText variant="body" weight="sb">{attendee.name}</AppText><AppText variant="label" tone="muted">{attendee.phone ?? 'No phone'}</AppText></View><Button variant="secondary" size="sm" onPress={() => mutation.mutate(() => granted ? api.revokeDoor(id, attendee.userId) : api.grantDoor(id, attendee.userId))}>{granted ? 'Remove' : 'Grant'}</Button></View>; })}</Card>
       <Button variant="secondary" fullWidth onPress={() => router.push(`/(host)/event/${id}/guests`)}>View guests and contact details</Button>
     </ScrollView>
+    {error ? <Snackbar tone="crit" message={error} onClose={() => setError(null)} /> : null}
   </SafeAreaView>;
 }
 

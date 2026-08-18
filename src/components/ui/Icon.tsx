@@ -21,7 +21,8 @@ export type IconName =
   | 'film'
   | 'cards'
   | 'arrowUp'
-  | 'bang';
+  | 'bang'
+  | 'close';
 
 type Elem =
   | { type: 'path'; d: string }
@@ -91,6 +92,7 @@ const ICONS: Record<IconName, Elem[]> = {
   ],
   arrowUp: [{ type: 'path', d: 'M12 20 V4 M6 10 l6 -6 6 6' }],
   bang: [{ type: 'path', d: 'M12 5 v9 M12 16.8 v0.01' }],
+  close: [{ type: 'path', d: 'M6 6 L18 18 M18 6 L6 18' }],
 };
 
 export interface IconProps {
