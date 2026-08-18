@@ -118,6 +118,23 @@ export default function TicketDetailScreen() {
           </View>
           {event && total > 0 && <Money paise={total} variant="body" weight="b" tone="muted" />}
         </View>
+
+        {ticket.doorGranted && (
+          <Pressable
+            onPress={() => router.push(`/(attendee)/event/${ticket.eventId}/door`)}
+            style={{
+              flexDirection: 'row', alignItems: 'center', gap: space.md,
+              backgroundColor: skin.chip, borderRadius: radii.lg, padding: space.md,
+            }}
+          >
+            <Icon name="scan" color={skin.accent} size={22} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="body" weight="sb">You're on door duty</AppText>
+              <AppText variant="label" tone="muted">Scan guests in, or look them up manually.</AppText>
+            </View>
+            <Icon name="arrowRight" color={skin.muted} size={18} />
+          </Pressable>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
