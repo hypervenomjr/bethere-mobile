@@ -15,7 +15,7 @@ export function HostHeader({ title, subtitle, back = true }: HostHeaderProps) {
   const { space } = useTokens();
   const router = useRouter();
   return (
-    <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md, gap: space.xs }}>
+    <View style={{ paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.md, gap: space.xs }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         {back && (
           <Pressable onPress={() => router.back()} hitSlop={10}>
