@@ -19,8 +19,8 @@ export interface ErrorViewProps {
  * sentence whenever you know what failed.
  */
 export function ErrorView({
-  title = 'Something went wrong',
-  message = "That didn't load. Check your connection and try again.",
+  title = "We're not able to service your request right now",
+  message = 'Please be patient and try again later.',
   onRetry,
 }: ErrorViewProps) {
   const { semantic, space } = useTokens();
@@ -46,7 +46,7 @@ export function ErrorView({
         {message}
       </AppText>
       {onRetry ? (
-        <Button variant="primary" size="sm" onPress={onRetry} style={{ marginTop: space.lg }}>
+        <Button variant="primary" size="sm" onPress={onRetry} style={{ alignSelf: 'center', marginTop: space.lg }}>
           Retry
         </Button>
       ) : null}
