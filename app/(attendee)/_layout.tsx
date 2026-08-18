@@ -39,6 +39,7 @@ export default function AttendeeLayout() {
       <Tabs.Screen name="tickets/[id]" options={{ href: null, headerShown: false }} />
       <Tabs.Screen name="event/[id]" options={{ href: null, headerShown: false }} />
       <Tabs.Screen name="event/[id]/checkout" options={{ href: null, headerShown: false }} />
+      <Tabs.Screen name="event/[id]/door" options={{ href: null, headerShown: false }} />
     </Tabs>
   );
 }
