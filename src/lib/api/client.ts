@@ -99,6 +99,7 @@ export interface ApiClient {
   getEventAttendees(eventId: string): Promise<AttendeeRef[]>;
   getCostSummary(eventId: string): Promise<CostSummary>;
   scanDoor(eventId: string, token: string): Promise<DoorScanResult>;
+  manualCheckIn(eventId: string, attendanceId: string): Promise<DoorScanResult>;
   getGuests(eventId: string): Promise<EventGuest[]>;
   getDoorToken(attendanceId: string): Promise<{ payload: string; expiresAt: string }>;
 

@@ -279,6 +279,7 @@ const FIXTURE_TICKET: Attendance = {
   selection: { tierId: TIER_SEATED_ID, addonIds: [ADDON_BUFFET_ID] },
   tokenSecret: 'demo-rotating-token-att1',
   checkedInAt: null,
+  doorGranted: false,
 };
 
 // ---------------------------------------------------------------------------
@@ -294,6 +295,7 @@ const FIXTURE_TICKET: Attendance = {
 export class MockApiClient implements ApiClient {
   private planningView: PlanningView = buildPlanningView();
   private readonly scannedTokens = new Set<string>();
+  private readonly manualCheckedIn = new Set<string>();
   private readonly attendances: Attendance[] = [FIXTURE_TICKET];
   private currentUser: User = { ...FIXTURE_USER };
   private staffingView: StaffingView = buildStaffingView();
@@ -369,6 +371,7 @@ export class MockApiClient implements ApiClient {
       selection,
       tokenSecret: `demo-rotating-token-${id('tok')}`,
       checkedInAt: null,
+      doorGranted: false,
     };
     this.attendances.push(attendance);
     return attendance;
@@ -544,6 +547,17 @@ export class MockApiClient implements ApiClient {
       scannedAt,
       attendance: { ...FIXTURE_TICKET, status: 'checked_in', checkedInAt: scannedAt },
     };
+  }
+
+  async manualCheckIn(_eventId: string, attendanceId: string): Promise<DoorScanResult> {
+    await this.latency();
+    this.throwIfForcedError();
+    const scannedAt = new Date().toISOString();
+    if (this.manualCheckedIn.has(attendanceId)) {
+      return { status: 'duplicate', guestName: 'Rahul Nair', scannedAt };
+    }
+    this.manualCheckedIn.add(attendanceId);
+    return { status: 'admitted', guestName: 'Priya Sharma', selectionLabel: 'Seated + Diwali Buffet', scannedAt };
   }
 
   async getGuests(_eventId: string) {

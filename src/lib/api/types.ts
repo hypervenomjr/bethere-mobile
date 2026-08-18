@@ -79,6 +79,7 @@ export interface Attendance {
   selection: AttendanceSelection;
   tokenSecret: string;
   checkedInAt: string | null;
+  doorGranted: boolean;
 }
 
 export interface EventGuest {

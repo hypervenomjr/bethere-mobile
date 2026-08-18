@@ -138,6 +138,9 @@ export class HttpApiClient implements ApiClient {
   scanDoor(eventId: string, token: string): Promise<DoorScanResult> {
     return this.request(`/events/${eventId}/door/scan`, { method: 'POST', body: { payload: token } });
   }
+  manualCheckIn(eventId: string, attendanceId: string): Promise<DoorScanResult> {
+    return this.request(`/events/${eventId}/checkin/manual`, { method: 'POST', body: { attendanceId } });
+  }
   getGuests(eventId: string): Promise<EventGuest[]> { return this.request(`/events/${eventId}/guests`); }
   getDoorToken(attendanceId: string): Promise<{ payload: string; expiresAt: string }> { return this.request(`/tickets/${attendanceId}/door-token`); }
 
